@@ -17,6 +17,10 @@ dependencies = [
 requires = ["uv_build>=0.13.5,<0.14.0"]
 build-backend = "uv_build"
 
+[tool.uv.build-backend]
+# fake_tms ships in the same image so docker compose can run an offline TMS.
+module-name = ["carrier_api", "fake_tms"]
+
 [dependency-groups]
 dev = [
     "hypothesis>=6.170.15",
@@ -29,5 +33,8 @@ dev = [
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
-markers = ["live: hits real external systems (opt-in with LIVE_TMS=1)"]
+markers = [
+    "live: hits real external systems (opt-in with LIVE_TMS=1)",
+    "faults(kinds): scripted fault sequence for the fake TMS fixture",
+]
 addopts = "-m 'not live'"
