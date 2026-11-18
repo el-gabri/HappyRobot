@@ -1,0 +1,21 @@
+# Offline local run: the API against the fault-injecting fake TMS (20% faults).
+#   docker compose up --build -d && ./scripts/smoke.sh http://localhost:8000
+# FMCSA, the DOT census and Twin are still the real services (keys from .env).
+services:
+  fake-tms:
+    build: ./api
+    command: ["python", "-m", "fake_tms", "--port", "17159", "--token", "dev-token", "--fault-rate", "0.2", "--seed", "7"]
+    healthcheck:
+      disable: true
+
+  api:
+    build: ./api
+    env_file: .env
+    environment:
+      TMS_HOST: fake-tms
+      TMS_PORT: "17159"
+      TMS_TOKEN: dev-token
+    ports:
+      - "8000:8000"
+    depends_on:
+      - fake-tms

@@ -12,3 +12,5 @@ __pycache__/
 api/.venv/
 .pytest_cache/
 .hypothesis/
+# Local caches (npm cache used by scripts/deploy.sh)
+.cache/
