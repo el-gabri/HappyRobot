@@ -1,1 +1,14 @@
 .idea
+
+# Local secrets (TMS token, FMCSA key, API keys) — never commit
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+api/.venv/
+.pytest_cache/
+.hypothesis/
