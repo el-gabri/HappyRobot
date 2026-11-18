@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     twin_environment: Literal["production", "staging"] = "production"
     qcmobile_base: str = "https://mobile.fmcsa.dot.gov/qc/services"
     census_base: str = "https://data.transportation.gov/resource/az4n-8mr2.json"
+    socrata_app_token: str = ""
     senior_rep_roster: CsvList = Field(
         default_factory=lambda: ["Dana Whitfield", "Marcus Lee", "Priya Patel"]
     )
