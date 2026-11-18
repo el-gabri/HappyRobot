@@ -9,27 +9,11 @@ from carrier_api.fmcsa.models import ContactOption
 from carrier_api.otp.codes import generate_code, hash_code
 from carrier_api.otp.sender import DeliveryFailed, OtpSender
 from carrier_api.otp.service import McRateLimited, NoActiveChallenge, OtpLocked, OtpService, ResendLimit
-from tests.fakes import FakeClock
+from tests.fakes import FakeClock, FakeSender
 
 HOOK = "https://platform.happyrobot.ai/hooks/otp-sender"
 EMAIL = ContactOption("email", "ops@example.com", "o***@example.com", "fmcsa_census")
 SMS = ContactOption("sms", "8005550123", "ending in 0123", "fmcsa_census")
-
-
-class FakeSender:
-    def __init__(self) -> None:
-        self.calls: list[dict] = []
-        self.fail_next = False
-
-    async def deliver(self, channel, to, code, carrier_name, ttl_minutes) -> None:
-        if self.fail_next:
-            self.fail_next = False
-            raise DeliveryFailed("hook down")
-        self.calls.append(dict(channel=channel, to=to, code=code, carrier_name=carrier_name, ttl_minutes=ttl_minutes))
-
-    @property
-    def last_code(self) -> str:
-        return self.calls[-1]["code"]
 
 
 @pytest.fixture
