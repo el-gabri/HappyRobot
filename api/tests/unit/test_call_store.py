@@ -88,6 +88,14 @@ def test_recall_distinguishes_payloads(store):
     assert store.recall("r2", "rate", {"carrier_rate": "3600"}) is None
 
 
+def test_forget_drops_replays_for_call(store):
+    store.remember("r1", "loads/search", {"origin_state": "IL"}, {"ok": True})
+    store.remember("r2", "loads/search", {"origin_state": "IL"}, {"ok": True})
+    store.forget("r1")
+    assert store.recall("r1", "loads/search", {"origin_state": "IL"}) is None
+    assert store.recall("r2", "loads/search", {"origin_state": "IL"}) == {"ok": True}
+
+
 async def test_lock_serializes_concurrent_handlers(store):
     order: list[str] = []
 

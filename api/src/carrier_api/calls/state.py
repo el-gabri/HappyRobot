@@ -63,6 +63,7 @@ class CallState:
     booking_status: str | None = None
     booking_ref: str | None = None
     handoff_id: str | None = None
+    handoff_rep: str | None = None
     # result
     outcome: Outcome | None = None
     tms_degraded: bool = False
@@ -200,6 +201,10 @@ class CallStore:
             del self._replays[key]
             return None
         return response
+
+    def forget(self, call_id: str) -> None:
+        """Drop a call's cached replies (when it ends, nothing may replay a pre-close success)."""
+        self._replays = {key: value for key, value in self._replays.items() if key[0] != call_id}
 
     def remember(self, call_id: str, route: str, payload: dict, response: dict) -> None:
         now = self._clock.monotonic()
