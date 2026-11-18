@@ -12,11 +12,8 @@ P, C = 3477, 4072
 BANNED = {"max", "maximum", "ceiling", "budget", "room", "limit", "margin", "markup", "cap"}
 
 
-
 def run(state, response, ask=None, load_id="LD1", posted=P, ceiling=C):
-    decision = evaluate(state, load_id, posted, ceiling, response, ask, Policy())
-
-    return decision
+    return evaluate(state, load_id, posted, ceiling, response, ask, Policy())
 
 
 def test_targets_exact():
