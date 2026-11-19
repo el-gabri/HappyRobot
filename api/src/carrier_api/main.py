@@ -30,6 +30,7 @@ from carrier_api.logging_setup import configure_logging
 from carrier_api.negotiation.policy import jitter_key
 from carrier_api.otp.sender import OtpSender
 from carrier_api.otp.service import OtpService
+from carrier_api.samples import router as samples_router
 from carrier_api.tms.board import BoardMirror
 from carrier_api.tms.circuit import CircuitBreaker
 from carrier_api.tms.client import TmsClient
@@ -58,6 +59,7 @@ def create_app(settings: Settings, deps: Deps, lifespan=None) -> FastAPI:
     install_error_handlers(app)
     app.include_router(calls_router)
     app.include_router(admin_router)
+    app.include_router(samples_router)
     return app
 
 

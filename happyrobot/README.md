@@ -16,11 +16,21 @@ These files define the two HappyRobot workflows the Carrier Sales API works with
 3. For the voice agent:
    - `update_prompt` with `prompt.md`;
    - `add_tool` for each entry in `tools.json`, each with a Webhook POST child;
-   - `sync_tool_call_result`, then `set_tool_call_result_visibility` with the tool's `exposed_fields`, mapped to the platform's path notation (see *As built*).
+   - generate each tool's Tool Call Result against the API's sample routes, then `set_tool_call_result_visibility` with the tool's `exposed_fields`, mapped to the platform's path notation (see *As built*). See *Tool Call Results* below.
 4. Create the workflow variables `CARRIER_API_URL` and `CARRIER_API_KEY` (`create_variable`), with one value per environment.
 5. `validate_workflow_completeness`, then `publish_workflow_version`.
 
 The two variables must hold real values in the platform. They are never written here.
+
+## Tool Call Results
+
+The editor builds the fields a tool may show the agent from **one sampled response** of the tool's webhook, and hides any field that sample doesn't contain. A real answer carries either a result or an error, and most tools only answer once the call is verified, so no single real request shows every field. Generating against the real API would also send codes and book loads.
+
+So the API serves `/samples/v1/calls/{call_id}/<route>` ([`samples.py`](../api/src/carrier_api/samples.py)): for each tool, its real output model filled with sample values plus the error block. These routes need a workflow key, read and change nothing, and are tested against `tools.json` (`api/tests/integration/test_tool_samples.py`). To (re)generate:
+1. Set the **development** value of `CARRIER_API_URL` to `<api>/samples`.
+2. `generate_tool_call_result` for each tool (sync would keep an older sample).
+3. `set_tool_call_result_visibility` per tool, from `tools.json`.
+4. Set the development value back to `<api>`.
 
 ## As built
 
