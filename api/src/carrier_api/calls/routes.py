@@ -153,6 +153,16 @@ async def _verify_carrier(deps: Deps, state: CallState, body: VerifyCarrierIn) -
         ).model_dump()
     if state.mc_number is not None and state.mc_number != mc:
         previous = state.mc_number
+        if state.status >= CallStatus.AGREED:
+            raise DomainError(
+                ErrorCode.VALIDATION, "MC change after agreement",
+                say_hint=(
+                    "We've already agreed on a load for the first MC, so I can't switch carriers on this call. "
+                    "Our senior team can help with changes."
+                ),
+            )
+        if state.negotiation.closed:
+            raise DomainError(ErrorCode.ROUND_LIMIT, "negotiation already closed on this call")
         deps.otp.reset(state.call_id)
         deps.store.reset_for_new_mc(state)
         await deps.store.record(state, "mc_changed", actor="carrier", detail={"from": previous, "to": mc})

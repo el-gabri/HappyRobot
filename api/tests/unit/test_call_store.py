@@ -132,7 +132,7 @@ async def test_record_critical_uses_write_now(store, writer):
     assert kinds == [("update", "calls"), ("insert", "call_events")]
 
 
-def test_reset_for_new_mc_clears_verification_and_rounds(store):
+def test_reset_for_new_mc_clears_verification_but_keeps_rounds(store):
     state = store.get_or_create("r1", "production", None)
     state.status = CallStatus.OTP_VERIFIED
     state.mc_number = "765432"
@@ -141,14 +141,33 @@ def test_reset_for_new_mc_clears_verification_and_rounds(store):
     state.contacts = [ContactOption("email", "a@b.c", "a***@b.c", "fmcsa_census")]
     state.offered_load_ids = ["LD1"]
     state.negotiation.rounds_used = 2
-    state.agreed_load_id, state.agreed_rate = "LD1", 3600
     store.reset_for_new_mc(state)
     assert state.status == CallStatus.NEW
     assert (state.mc_number, state.carrier_name, state.otp_status) == (None, None, "not_started")
     assert state.contacts == [] and state.offered_load_ids == []
-    assert state.negotiation.rounds_used == 0
-    assert (state.agreed_load_id, state.agreed_rate) == (None, None)
+    assert state.negotiation.rounds_used == 2  # counter rounds are per call (spec §11), not per MC
     assert state.call_id == "r1"
+
+
+def test_reset_for_new_mc_keeps_a_failed_negotiation(store):
+    state = store.get_or_create("r1", "production", None)
+    state.status = CallStatus.OTP_VERIFIED
+    state.mc_number = "765432"
+    state.negotiation.rounds_used = 3
+    state.negotiation.closed = True
+    state.outcome = Outcome.negotiation_failed
+    store.reset_for_new_mc(state)
+    assert state.negotiation.closed is True
+    assert state.outcome == Outcome.negotiation_failed
+
+
+@pytest.mark.parametrize("outcome", [Outcome.fmcsa_failed, Outcome.fmcsa_unavailable, Outcome.otp_unavailable])
+def test_reset_for_new_mc_clears_outcomes_of_the_previous_mc(store, outcome):
+    state = store.get_or_create("r1", "production", None)
+    state.mc_number = "765432"
+    state.outcome = outcome
+    store.reset_for_new_mc(state)
+    assert state.outcome is None
 
 
 async def test_get_or_load_rehydrates_from_twin_row(writer, clock):

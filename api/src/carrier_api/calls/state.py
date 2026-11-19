@@ -24,6 +24,9 @@ log = logging.getLogger(__name__)
 
 Loader = Callable[[str], Awaitable[dict | None]]
 
+# Outcomes that only describe the previous MC's verification; a new MC clears them.
+_PREVIOUS_MC_OUTCOMES = frozenset({Outcome.fmcsa_failed, Outcome.fmcsa_unavailable, Outcome.otp_unavailable})
+
 
 class CallStatus(IntEnum):
     NEW = 0
@@ -261,6 +264,11 @@ class CallStore:
         raise DomainError(ErrorCode.NOT_AGREED, "no agreed rate for this load")
 
     def reset_for_new_mc(self, state: CallState) -> None:
+        """MC changed before any agreement: verification starts over for the new carrier.
+
+        The negotiation is kept, because counter rounds are capped per call (spec §11):
+        a second MC must not buy another three rounds or reopen a failed negotiation.
+        """
         state.status = CallStatus.NEW
         state.mc_number = None
         state.dot_number = None
@@ -272,9 +280,7 @@ class CallStore:
         state.lane = {}
         state.offered_load_ids = []
         state.load_details = {}
-        state.negotiation = NegotiationState()
         state.agreed_load_id = None
         state.agreed_rate = None
-        state.booking_status = None
-        state.booking_ref = None
-        state.outcome = None
+        if state.outcome in _PREVIOUS_MC_OUTCOMES:
+            state.outcome = None

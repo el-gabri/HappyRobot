@@ -146,15 +146,18 @@ async def test_verify_without_send_raises(otp):
         otp.verify("run-1", "765432", "123456")
 
 
-async def test_reset_clears_challenge_and_attempts(otp, sender):
+async def test_reset_drops_the_challenge_but_keeps_per_call_limits(otp, sender):
+    # Spec §10: 2 sends and 3 wrong attempts per *call*; an MC change resets verification only.
     await otp.send("run-1", "765432", EMAIL, "ACME")
     otp.verify("run-1", "765432", wrong(sender.last_code))
     otp.reset("run-1")
     with pytest.raises(NoActiveChallenge):
         otp.verify("run-1", "765432", sender.last_code)
     again = await otp.send("run-1", "999999", EMAIL, "OTHER CARRIER")
-    assert again.resends_left == 1
-    assert otp.verify("run-1", "999999", wrong(sender.last_code)).attempts_left == 2
+    assert again.resends_left == 0
+    assert otp.verify("run-1", "999999", wrong(sender.last_code)).attempts_left == 1
+    with pytest.raises(ResendLimit):
+        await otp.send("run-1", "999999", EMAIL, "OTHER CARRIER")
 
 
 async def test_reset_keeps_a_lock(otp, sender):

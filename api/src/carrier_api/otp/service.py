@@ -158,11 +158,10 @@ class OtpService:
         return VerifyResult(False, self._limits.max_attempts_per_call - call.wrong, False, False)
 
     def reset(self, call_id: str) -> None:
-        """MC changed mid-call: drop the challenge and counters, but a lock stays."""
+        """MC changed mid-call: drop the challenge. Sends, wrong attempts and a lock are per call, so they stay."""
         call = self._calls.get(call_id)
-        if call is None:
-            return
-        self._calls[call_id] = _CallOtp(locked=call.locked)
+        if call is not None:
+            call.challenge = None
 
     def challenge_row(self, call_id: str) -> dict:
         """The `otp_challenges` row for the call's current challenge (hash only)."""

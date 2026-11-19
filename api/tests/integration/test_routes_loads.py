@@ -248,6 +248,49 @@ async def test_booking_rejected_creates_callback(fake_tms):
     assert state_of(deps).outcome == Outcome.booking_failed
 
 
+async def reverify_as(app, fakes, mc: str) -> dict:
+    """Switch the call to another MC and pass its code (past the 5 s replay window)."""
+    fakes.clock.advance(6)
+    verified = (await post(app, f"{BASE}/verify-carrier", {"mc_number": mc})).json()
+    if not verified.get("ok"):
+        return verified
+    await post(app, f"{BASE}/otp/send", {"channel": "email"})
+    await post(app, f"{BASE}/otp/verify", {"code": fakes.sender.last_code})
+    return (await post(app, f"{BASE}/loads/search", CHICAGO_VAN)).json()
+
+
+async def test_mc_switch_keeps_the_per_call_round_count(fake_tms):
+    app, deps, fakes = await searched(fake_tms)
+    await rate(app, "LD09001", "counter", 2600)
+    await rate(app, "LD09001", "counter", 2550)
+    assert (await reverify_as(app, fakes, "111222"))["ok"] is True
+    body = await rate(app, "LD09001", "counter", 2500)
+    assert (body["round"], body["rounds_left"]) == (3, 0)
+    assert state_of(deps).negotiation.rounds_used == 3
+
+
+async def test_mc_switch_after_a_failed_negotiation_is_refused(fake_tms):
+    app, deps, fakes = await searched(fake_tms)
+    for ask in (2600, 2550, 2500, 2480):
+        await rate(app, "LD09001", "counter", ask)
+    body = await reverify_as(app, fakes, "111222")
+    assert body["error"]["code"] == "ROUND_LIMIT"
+    state = state_of(deps)
+    assert state.mc_number == "765432"
+    assert state.negotiation.closed is True
+    assert state.outcome == Outcome.negotiation_failed
+
+
+async def test_mc_switch_after_agreement_is_refused(fake_tms):
+    app, deps, fakes = await searched(fake_tms)
+    await rate(app, "LD09001", "accept")
+    body = await reverify_as(app, fakes, "111222")
+    assert body["error"]["code"] == "VALIDATION"
+    assert "can't switch" in body["error"]["say_hint"]
+    state = state_of(deps)
+    assert (state.mc_number, state.status, state.agreed_load_id) == ("765432", CallStatus.AGREED, "LD09001")
+
+
 async def test_complete_keeps_api_outcome_and_sets_summary(fake_tms):
     app, deps, fakes = await searched(fake_tms)
     for ask in (2600, 2550, 2500, 2480):
