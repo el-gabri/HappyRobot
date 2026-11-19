@@ -1,0 +1,34 @@
+{
+  "name": "OTP Sender",
+  "purpose": "Delivers a one-time verification code that the Carrier Sales API generated. The code never enters the voice workflow.",
+  "trigger": {
+    "type": "predefined_request",
+    "authentication": "api_key",
+    "fields": {
+      "channel": "string",
+      "to": "string",
+      "code": "string",
+      "carrier_name": "string",
+      "ttl_minutes": "number"
+    },
+    "hidden_fields": ["code", "to"]
+  },
+  "paths": [
+    {
+      "when": {"field": "channel", "equals": "sms"},
+      "action": "send_sms",
+      "provider": "existing_toll_free",
+      "to": "to",
+      "message": "message"
+    },
+    {
+      "when": {"field": "channel", "equals": "email"},
+      "action": "happyrobot_email.send_email",
+      "to": "to",
+      "subject": "Your HappyRobot Logistics verification code",
+      "body": "message"
+    }
+  ],
+  "fallback": "none",
+  "message": "HappyRobot Logistics verification code: {code}. It expires in {ttl_minutes} minutes."
+}

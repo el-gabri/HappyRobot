@@ -1,0 +1,158 @@
+"""The workflow definitions in happyrobot/ must match the API they call: routes, fields, outcomes."""
+
+import json
+import re
+from pathlib import Path
+
+import httpx
+
+from carrier_api.calls.outcomes import Outcome
+from carrier_api.calls.routes import router
+from carrier_api.models import (
+    BookIn,
+    BookOut,
+    ChannelOut,
+    CompleteIn,
+    HandoffIn,
+    HandoffOut,
+    LoadPitch,
+    LoadSearchIn,
+    LoadSearchOut,
+    OtpSendIn,
+    OtpSendOut,
+    OtpVerifyIn,
+    OtpVerifyOut,
+    RateIn,
+    RateOut,
+    VerifyCarrierIn,
+    VerifyCarrierOut,
+)
+from carrier_api.otp.sender import OtpSender
+from carrier_api.twin.columns import TABLES
+
+HAPPYROBOT = Path(__file__).parents[3] / "happyrobot"
+AGENT = HAPPYROBOT / "inbound-carrier-sales"
+HOOK = "https://platform.happyrobot.test/hooks/otp-sender"
+
+ROUTES = {
+    "verify-carrier": (VerifyCarrierIn, VerifyCarrierOut),
+    "otp/send": (OtpSendIn, OtpSendOut),
+    "otp/verify": (OtpVerifyIn, OtpVerifyOut),
+    "loads/search": (LoadSearchIn, LoadSearchOut),
+    "rate": (RateIn, RateOut),
+    "book": (BookIn, BookOut),
+    "handoff": (HandoffIn, HandoffOut),
+}
+NESTED = {"loads": LoadPitch, "otp_channels": ChannelOut}
+ERROR_FIELDS = {"code", "message", "say_hint"}
+REQUIRED = {
+    "verify_carrier": {"mc_number"},
+    "send_verification_code": {"channel"},
+    "check_verification_code": {"code"},
+    "find_loads": {"origin_state", "equipment_type"},
+    "submit_rate": {"load_id", "carrier_response"},
+    "book_load": {"load_id"},
+    "transfer_to_senior_rep": set(),
+}
+
+
+def load_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+TOOLS = load_json(AGENT / "tools.json")["tools"]
+PROMPT = (AGENT / "prompt.md").read_text(encoding="utf-8")
+POST_CALL = load_json(AGENT / "post-call.json")
+OTP = load_json(HAPPYROBOT / "otp-sender.json")
+
+
+def tool(name: str) -> dict:
+    return next(t for t in TOOLS if t["name"] == name)
+
+
+def resolves(path: str, model) -> bool:
+    """A dot path names a leaf of the API's output: a scalar field, or one field of a nested list item."""
+    head, _, rest = path.partition(".")
+    if head == "error":
+        return rest in ERROR_FIELDS
+    if head not in model.model_fields:
+        return False
+    nested = NESTED.get(head)
+    if nested is None:
+        return rest == ""
+    return rest in nested.model_fields
+
+
+def test_tools_cover_every_agent_route():
+    assert {t["route"] for t in TOOLS} == set(ROUTES)
+    assert {f"/v1/calls/{{call_id}}/{r}" for r in ROUTES} <= {r.path for r in router.routes}
+
+
+def test_tool_parameters_are_api_inputs():
+    for t in TOOLS:
+        assert {p["name"] for p in t["parameters"]} <= set(ROUTES[t["route"]][0].model_fields), t["name"]
+
+
+def test_required_parameters_are_the_planned_ones():
+    for t in TOOLS:
+        assert {p["name"] for p in t["parameters"] if p["required"]} == REQUIRED[t["name"]], t["name"]
+
+
+def test_exposed_fields_exist_in_api_outputs():
+    for t in TOOLS:
+        for path in t["exposed_fields"]:
+            assert resolves(path, ROUTES[t["route"]][1]), (t["name"], path)
+
+
+def test_find_loads_exposes_every_pitch_field():
+    assert {f"loads.{name}" for name in LoadPitch.model_fields} <= set(tool("find_loads")["exposed_fields"])
+
+
+def test_nothing_exposed_can_carry_the_ceiling():
+    assert not [p for t in TOOLS for p in t["exposed_fields"] if re.search(r"ceiling|max|buy|margin", p)]
+
+
+def test_every_tool_exposes_errors():
+    for t in TOOLS:
+        assert {"ok", "say_hint", "error.code", "error.say_hint"} <= set(t["exposed_fields"]), t["name"]
+
+
+def test_only_the_handoff_ends_the_call():
+    assert [t["name"] for t in TOOLS if t["end_call"]] == ["transfer_to_senior_rep"]
+
+
+def test_tms_tools_have_the_hold_message():
+    for name in ("find_loads", "book_load"):
+        assert tool(name)["message"] == {"type": "fixed", "text": "One sec, pulling up the board."}
+
+
+def test_prompt_has_sections_rules_and_tools():
+    for heading in ("## Identity", "## Objective", "## Flow", "## Hard rules", "## Style"):
+        assert heading in PROMPT
+    assert "maximum, ceiling, budget, room, limit, margin or markup" in PROMPT
+    assert all(t["name"] in PROMPT for t in TOOLS)
+
+
+def test_prompt_handles_the_review_error_codes():
+    for code in ("ALREADY_BOOKED", "INTERNAL"):
+        assert code in PROMPT
+
+
+def test_post_call_outcomes_are_canonical():
+    assert set(POST_CALL["extract"]["classified_outcome"]["enum"]) == {o.value for o in Outcome}
+
+
+def test_post_call_maps_to_real_columns_and_fields():
+    assert set(POST_CALL["call_summaries"]["columns"]) == set(TABLES["call_summaries"])
+    assert set(POST_CALL["complete"]["body"]) <= set(CompleteIn.model_fields)
+
+
+async def test_otp_sender_definition_matches_the_api_payload(respx_mock):
+    route = respx_mock.post(HOOK).respond(200)
+    async with httpx.AsyncClient() as http:
+        await OtpSender(HOOK, "k", http).deliver("email", "a@b.co", "123456", "ACME", 10)
+    assert set(OTP["trigger"]["fields"]) == set(json.loads(route.calls[0].request.content))
+    assert {"code", "to"} <= set(OTP["trigger"]["hidden_fields"])
+    assert OTP["message"].format(code="123456", ttl_minutes=10) == (
+        "HappyRobot Logistics verification code: 123456. It expires in 10 minutes."
+    )

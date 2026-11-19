@@ -1,0 +1,114 @@
+{
+  "tools": [
+    {
+      "name": "verify_carrier",
+      "route": "verify-carrier",
+      "description": "Check the carrier's MC number with FMCSA. Call it once the caller has confirmed their MC number, and again only if they give a different MC.",
+      "parameters": [
+        {"name": "mc_number", "description": "The MC number as digits only, for example 133655.", "required": true}
+      ],
+      "message": {"type": "fixed", "text": "Give me a second to look you up."},
+      "end_call": false,
+      "exposed_fields": [
+        "ok", "eligible", "reason_code", "say_hint", "carrier_name",
+        "otp_channels.channel", "otp_channels.masked",
+        "error.code", "error.say_hint"
+      ]
+    },
+    {
+      "name": "send_verification_code",
+      "route": "otp/send",
+      "description": "Send a 6-digit verification code to the carrier's contact on file. Use only a channel that verify_carrier offered.",
+      "parameters": [
+        {"name": "channel", "description": "'email' or 'sms', exactly as offered.", "required": true}
+      ],
+      "message": {"type": "fixed", "text": "Sending it now."},
+      "end_call": false,
+      "exposed_fields": [
+        "ok", "sent", "channel", "masked_destination", "resends_left", "say_hint",
+        "error.code", "error.say_hint"
+      ]
+    },
+    {
+      "name": "check_verification_code",
+      "route": "otp/verify",
+      "description": "Check the 6-digit code the caller reads back.",
+      "parameters": [
+        {"name": "code", "description": "The 6 digits the caller read, digits only.", "required": true}
+      ],
+      "message": {"type": "none", "text": ""},
+      "end_call": false,
+      "exposed_fields": [
+        "ok", "verified", "attempts_left", "locked", "expired", "say_hint",
+        "error.code", "error.say_hint"
+      ]
+    },
+    {
+      "name": "find_loads",
+      "route": "loads/search",
+      "description": "Search the load board for the carrier's lane. Call it after verification, once you know the pickup state and the equipment.",
+      "parameters": [
+        {"name": "origin_city", "description": "Pickup city, for example Chicago.", "required": false},
+        {"name": "origin_state", "description": "Pickup state, for example IL or Illinois.", "required": true},
+        {"name": "destination_city", "description": "Destination city, if the carrier named one.", "required": false},
+        {"name": "destination_state", "description": "Destination state, if the carrier named one.", "required": false},
+        {"name": "equipment_type", "description": "dry van, reefer, flatbed, step deck or power only.", "required": true},
+        {"name": "pickup_date", "description": "Earliest pickup date as YYYY-MM-DD, if the carrier gave one.", "required": false}
+      ],
+      "message": {"type": "fixed", "text": "One sec, pulling up the board."},
+      "end_call": false,
+      "exposed_fields": [
+        "ok",
+        "loads.load_id", "loads.origin", "loads.destination", "loads.pickup", "loads.delivery",
+        "loads.equipment_type", "loads.posted_rate", "loads.miles", "loads.weight_lbs", "loads.commodity",
+        "loads.pieces", "loads.dimensions", "loads.notes",
+        "degraded", "say_hint",
+        "error.code", "error.say_hint"
+      ]
+    },
+    {
+      "name": "submit_rate",
+      "route": "rate",
+      "description": "Send the carrier's answer on price for a load and get our decision. Call it every time the carrier accepts, counters or declines.",
+      "parameters": [
+        {"name": "load_id", "description": "The load_id being discussed.", "required": true},
+        {"name": "carrier_response", "description": "'accept', 'counter' or 'decline'.", "required": true},
+        {"name": "carrier_rate", "description": "The dollar amount the carrier named, digits only, for example 2400. Leave empty if they named none.", "required": false}
+      ],
+      "message": {"type": "none", "text": ""},
+      "end_call": false,
+      "exposed_fields": [
+        "ok", "decision", "rate", "round", "rounds_left", "say_hint",
+        "error.code", "error.say_hint"
+      ]
+    },
+    {
+      "name": "book_load",
+      "route": "book",
+      "description": "Reserve the agreed load in our system. Call it once, right after submit_rate returns 'agreed' and you have confirmed the load and rate with the carrier.",
+      "parameters": [
+        {"name": "load_id", "description": "The load_id that was agreed.", "required": true}
+      ],
+      "message": {"type": "fixed", "text": "One sec, pulling up the board."},
+      "end_call": false,
+      "exposed_fields": [
+        "ok", "status", "booking_ref", "agreed_rate", "say_hint",
+        "error.code", "error.say_hint"
+      ]
+    },
+    {
+      "name": "transfer_to_senior_rep",
+      "route": "handoff",
+      "description": "Hand the carrier to a senior rep, who confirms the booking and sends the rate confirmation. Call it right after book_load succeeds, or when a tool says the load is already booked. It ends the call.",
+      "parameters": [
+        {"name": "notes", "description": "Anything the carrier asked to pass on, in one line.", "required": false}
+      ],
+      "message": {"type": "fixed", "text": "Perfect. I'm handing you to our senior team now to confirm and send the rate con. Thanks for calling HappyRobot Logistics!"},
+      "end_call": true,
+      "exposed_fields": [
+        "ok", "rep_name", "handoff_id", "say_hint",
+        "error.code", "error.say_hint"
+      ]
+    }
+  ]
+}
