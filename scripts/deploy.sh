@@ -33,13 +33,50 @@ run() {
   if [ "$DRY_RUN" = "1" ]; then printf '+ %s\n' "$*"; else "$@"; fi
 }
 
+RAILWAY_CLI=(npx -y @railway/cli@5.75.0)
+
+# KEY VALUE: the value goes in on stdin, never on the command line.
+set_railway_variable() {
+  if [ "$DRY_RUN" = "1" ]; then
+    printf '+ printf *** | %s variable set %s --stdin --service %s --skip-deploys\n' "${RAILWAY_CLI[*]}" "$1" "$SERVICE"
+  else
+    printf '%s' "$2" | "${RAILWAY_CLI[@]}" variable set "$1" --stdin --service "$SERVICE" --skip-deploys >/dev/null
+    printf '  set %s\n' "$1"
+  fi
+}
+
+# An account or workspace token reaches every project, so the CLI must be linked to one.
+# The first deploy creates the project and saves its id in .env; later deploys reuse it.
+link_railway_project() {
+  local environment="${RAILWAY_ENVIRONMENT:-production}" name="${RAILWAY_PROJECT_NAME:-carrier-sales}" id
+  if [ -n "${RAILWAY_PROJECT_ID:-}" ]; then
+    printf '==> project %s (%s)\n' "$RAILWAY_PROJECT_ID" "$environment"
+    run "${RAILWAY_CLI[@]}" link --project "$RAILWAY_PROJECT_ID" --environment "$environment"
+    return
+  fi
+  printf '==> new project %s\n' "$name"
+  run "${RAILWAY_CLI[@]}" init --name "$name"
+  [ "$DRY_RUN" = "1" ] && return
+  id="$("${RAILWAY_CLI[@]}" status --json 2>/dev/null \
+    | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{console.log(JSON.parse(s).id||"")}catch{}})')"
+  [ -n "$id" ] || die "created project $name, but could not read its id; put RAILWAY_PROJECT_ID in .env"
+  [ -z "$(tail -c1 "$ROOT/.env")" ] || printf '\n' >> "$ROOT/.env"
+  printf 'RAILWAY_PROJECT_ID=%s\n' "$id" >> "$ROOT/.env"
+  printf '  saved RAILWAY_PROJECT_ID=%s in .env\n' "$id"
+}
+
 deploy_railway() {
   # Isolated npm cache: a corrupted global cache must not break deploys.
   export npm_config_cache="${npm_config_cache:-$ROOT/.cache/npm}"
-  local rw=(npx -y @railway/cli@5.75.0)
-  if [ "$DRY_RUN" != "1" ]; then
-    [ -n "${RAILWAY_TOKEN:-}" ] || die "RAILWAY_TOKEN is not set in .env (Railway project > Settings > Tokens)"
-    export RAILWAY_TOKEN
+  local rw=("${RAILWAY_CLI[@]}")
+  cd "$ROOT"  # the CLI keys a linked project to the working directory
+  if [ -n "${RAILWAY_TOKEN:-}" ]; then
+    export RAILWAY_TOKEN  # project token: the project and environment come with it
+  elif [ -n "${RAILWAY_API_TOKEN:-}" ]; then
+    export RAILWAY_API_TOKEN
+    link_railway_project
+  elif [ "$DRY_RUN" != "1" ]; then
+    die "set RAILWAY_TOKEN (project token: project > Settings > Tokens) or RAILWAY_API_TOKEN (account token) in .env"
   fi
 
   printf '==> service %s\n' "$SERVICE"
@@ -51,16 +88,14 @@ deploy_railway() {
   local key
   for key in "${ALLOWLIST[@]}"; do
     [ -n "${!key:-}" ] || continue
-    if [ "$DRY_RUN" = "1" ]; then
-      printf '+ printf *** | %s variable set %s --stdin --service %s --skip-deploys\n' "${rw[*]}" "$key" "$SERVICE"
-    else
-      printf '%s' "${!key}" | "${rw[@]}" variable set "$key" --stdin --service "$SERVICE" --skip-deploys >/dev/null
-      printf '  set %s\n' "$key"
-    fi
+    set_railway_variable "$key" "${!key}"
   done
+  # The public domain targets port 8000, so the app must not listen on a port Railway picks.
+  set_railway_variable PORT 8000
 
   printf '==> deploy (builds api/Dockerfile)\n'
-  run "${rw[@]}" up "$ROOT/api" --service "$SERVICE" --detach
+  # --path-as-root: the archive's root must be api/, where the Dockerfile is.
+  run "${rw[@]}" up "$ROOT/api" --path-as-root --service "$SERVICE" --detach
 
   printf '==> public domain\n'
   if [ "$DRY_RUN" = "1" ]; then

@@ -96,11 +96,13 @@ docker compose up --build -d
 ./scripts/deploy.sh
 ```
 
-This deploys to Railway (the default). It runs the Railway CLI through `npx` and authenticates with `RAILWAY_TOKEN`, a project token kept in `.env`. It then:
+This deploys to Railway (the default). It runs the Railway CLI through `npx` and authenticates with a token kept in `.env`: either `RAILWAY_TOKEN`, a project token, or `RAILWAY_API_TOKEN`, an account token. With an account token, the first deploy creates the Railway project and saves its id in `.env` as `RAILWAY_PROJECT_ID`, so later deploys reuse it. It then:
 1. creates the `carrier-api` service if needed;
 2. sets the service variables, passing secrets on stdin;
 3. builds `api/Dockerfile`;
 4. prints the public URL.
+
+**Live deployment:** `https://carrier-api-production-407540e8.up.railway.app`, in Railway project `carrier-sales`, service `carrier-api` (one instance). Every endpoint needs a bearer key; `./scripts/smoke.sh <url>` checks a deployment.
 
 `./scripts/deploy.sh cloudrun` deploys the same image to Google Cloud Run instead, because the target cloud is the customer's choice. `DRY_RUN=1` prints the commands without running them.
 
@@ -120,7 +122,7 @@ This deploys to Railway (the default). It runs the Railway CLI through `npx` and
 | `HEALTHCHECK_KEY` | yes (Docker) | Key the container health check sends |
 | `SENIOR_REP_ROSTER` | no | Mock senior reps, round-robin |
 | `SOCRATA_APP_TOKEN` | no | Raises the DOT census API rate limit |
-| `RAILWAY_TOKEN` | deploy only | Never sent to the service |
+| `RAILWAY_TOKEN` or `RAILWAY_API_TOKEN` | deploy only | Railway project token, or account token (plus `RAILWAY_PROJECT_ID`, which the first deploy saves). Never sent to the service |
 
 ## Security notes
 
