@@ -108,6 +108,16 @@ def test_find_loads_exposes_every_pitch_field():
     assert {f"loads.{name}" for name in LoadPitch.model_fields} <= set(tool("find_loads")["exposed_fields"])
 
 
+def test_list_fields_are_exposed_whole():
+    # The platform exposes a list as one field (happyrobot/README.md, "As built"), so exposing any
+    # field of a list item exposes all of them. tools.json must list them all, or the agent would
+    # see more than it says.
+    for t in TOOLS:
+        for head, item in NESTED.items():
+            named = {p.split(".", 1)[1] for p in t["exposed_fields"] if p.startswith(f"{head}.")}
+            assert named in (set(), set(item.model_fields)), (t["name"], head)
+
+
 def test_nothing_exposed_can_carry_the_ceiling():
     assert not [p for t in TOOLS for p in t["exposed_fields"] if re.search(r"ceiling|max|buy|margin", p)]
 

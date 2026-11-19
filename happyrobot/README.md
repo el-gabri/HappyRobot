@@ -39,12 +39,14 @@ So the API serves `/samples/v1/calls/{call_id}/<route>` ([`samples.py`](../api/s
 | OTP Sender: workflow id / slug | `01a1f49c-ab67-7dcd-af86-acdb7562a5f5` / `yzpmw50oo9db`, version `w6d8p40rd6rm` (live in production since 2026-11-19) |
 | OTP Sender: hook URL (production) | `https://workflows.platform.happyrobot.ai/hooks/yzpmw50oo9db`. The docs' `platform.happyrobot.ai/hooks/…` returns 404. |
 | OTP Sender: trigger key | Set from `.env` (`OTP_SENDER_HOOK_KEY`) by a script, never pasted. Checked live: no key → 401, wrong key → 401, right key → run started. |
-| Inbound Carrier Sales: workflow id / slug | `01a1f577-a3d0-71d6-bbf8-fbd06cbfdb3c` / `vb0ad2bv5gz6`, draft version `agwnobs8ht55` |
-| Inbound Carrier Sales: published version | *(after the API is live: Task 6, steps 8–10)* |
-| Web call (development) | `https://platform.happyrobot.ai/deployments/development/vb0ad2bv5gz6` *(once published)* |
+| Inbound Carrier Sales: workflow id / slug | `01a1f577-a3d0-71d6-bbf8-fbd06cbfdb3c` / `vb0ad2bv5gz6` |
+| Inbound Carrier Sales: published version | `agwnobs8ht55` ("Version 1"), live in **development** since 2026-11-19. Publishing locks a version, so later edits go in a new version. |
+| Web call (development) | `https://platform.happyrobot.ai/deployments/development/vb0ad2bv5gz6` |
 | Web call (production) | `https://platform.happyrobot.ai/deployments/vb0ad2bv5gz6` *(Task 7)* |
 | Agent | Riley: voice "Kate HR" (US English), recording on, real-time sentiment on, built-in hang-up on, numerals on, freight key terms for transcription. Enhanced security (sign-in) on in all three environments. |
 | Voice model and why | `gpt-4.1`. HappyRobot recommends it for most scenarios. As a non-reasoning model it answers quickly, which matters on a voice call, and its tool calling is reliable. Every pricing and verification rule is enforced by the API, so the model doesn't need deep reasoning. |
 | Variable syntax | Prompt, URL and headers use `{{ index . "group.var" }}` or variable nodes. Webhook JSON bodies use `{{$var:group.var}}`. Workflow variables are in group `use_case_variables`; run context (`run_id`, `execution_environment`, `run_url`) is in group `current`. |
 | UI-only settings | "End call after execution" and "Protect message from interruptions" on `transfer_to_senior_rep` are set in the editor; MCP doesn't expose them. |
-| Tool Call Result path notation for list fields | *(Task 6, step 9)* |
+| Tool Call Result paths | A list is one field: `otp_channels` and `loads` are exposed whole, with every item field, so `tools.json`'s `loads.load_id`, `otp_channels.masked`, … map to `loads` and `otp_channels` (`test_list_fields_are_exposed_whole` keeps `tools.json` honest). Every other path is the API's own dot path (`error.code`). The platform adds `http_status_code`, never exposed. Checked on all 7 tools with `inspect_tool_call_result` (2026-11-19): no differences from `tools.json`. |
+| AI Extract outputs | Under `response`: `{{$var:<extract node>.response.summary}}` in JSON bodies, variable `response.summary` in field editors. |
+| JSON bodies | The platform JSON-escapes variable values in raw JSON bodies. Checked live on 2026-11-19: a value with double quotes and a backslash reached the API intact. |
