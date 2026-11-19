@@ -413,8 +413,15 @@ async def _pitches(deps: Deps, loads: list[Load]) -> tuple[list[LoadPitch], list
     return pitches, details
 
 
+def _refuse_after_booking(state: CallState) -> None:
+    """One booking per call: a second load would be a TMS reservation no rep is told about."""
+    if state.status >= CallStatus.BOOKED:
+        raise DomainError(ErrorCode.ALREADY_BOOKED, "a load is already booked on this call")
+
+
 async def _search(deps: Deps, state: CallState, body: LoadSearchIn) -> dict:
     deps.store.require(state, CallStatus.OTP_VERIFIED)
+    _refuse_after_booking(state)
     try:
         origin_state = normalize_state(body.origin_state)
     except ValueError:
@@ -535,6 +542,7 @@ async def _detail(deps: Deps, state: CallState, load_id: str) -> LoadDetail:
 
 async def _rate(deps: Deps, state: CallState, body: RateIn) -> dict:
     deps.store.require(state, CallStatus.OTP_VERIFIED)
+    _refuse_after_booking(state)
     load_id = (body.load_id or "").strip().upper()
     if load_id not in state.offered_load_ids:
         raise DomainError(ErrorCode.VALIDATION, "load not offered on this call", say_hint="Which load are we talking about?")
@@ -613,9 +621,23 @@ async def _booking_failed(deps: Deps, state: CallState, load_id: str, reason: st
     raise DomainError(ErrorCode.BOOKING_FAILED, f"booking failed: {reason}")
 
 
+def _booked_out(state: CallState) -> dict:
+    return BookOut(
+        status=state.booking_status, booking_ref=state.booking_ref, agreed_rate=state.agreed_rate,
+        say_hint=(
+            f"You're all set on that load at {spoken_money(state.agreed_rate)}. "
+            "Let me get you over to a senior rep to confirm."
+        ),
+    ).model_dump()
+
+
 async def _book(deps: Deps, state: CallState, body: BookIn) -> dict:
     deps.store.require(state, CallStatus.AGREED)
     load_id = (body.load_id or "").strip().upper() or state.agreed_load_id
+    if state.status >= CallStatus.BOOKED:
+        if load_id == state.agreed_load_id:
+            return _booked_out(state)  # asked again for the same load: nothing new to reserve
+        raise DomainError(ErrorCode.ALREADY_BOOKED, "a load is already booked on this call")
     if load_id != state.agreed_load_id:
         raise DomainError(ErrorCode.NOT_AGREED, "no agreed rate for this load")
     try:
@@ -639,13 +661,7 @@ async def _book(deps: Deps, state: CallState, body: BookIn) -> dict:
             },
             critical=True,
         )
-        return BookOut(
-            status=outcome.status, booking_ref=outcome.booking_ref, agreed_rate=state.agreed_rate,
-            say_hint=(
-                f"You're all set on that load at {spoken_money(state.agreed_rate)}. "
-                "Let me get you over to a senior rep to confirm."
-            ),
-        ).model_dump()
+        return _booked_out(state)
 
     if outcome.status == "covered":
         state.status = CallStatus.OTP_VERIFIED
@@ -677,12 +693,9 @@ def _transfer_hint(rep: str) -> str:
     )
 
 
-async def _handoff(deps: Deps, state: CallState, body: HandoffIn) -> dict:
-    deps.store.require(state, CallStatus.BOOKED)
-    if state.status >= CallStatus.HANDED_OFF and state.handoff_id:
-        rep = state.handoff_rep or "our senior team"
-        return HandoffOut(rep_name=rep, handoff_id=state.handoff_id, say_hint=_transfer_hint(rep)).model_dump()
-    handoff = await deps.handoffs.create(state, "booking_confirmation", clean_text(body.notes, 500))
+async def _hand_off(deps: Deps, state: CallState, notes: str | None, event: str = "handed_off") -> None:
+    """Queue the booking for a senior rep (the mocked transfer) and set the booked outcome."""
+    handoff = await deps.handoffs.create(state, "booking_confirmation", notes)
     state.status = CallStatus.HANDED_OFF
     state.handoff_id = handoff.handoff_id
     state.handoff_rep = handoff.rep_name
@@ -690,11 +703,17 @@ async def _handoff(deps: Deps, state: CallState, body: HandoffIn) -> dict:
         Outcome.booked_handed_off if state.booking_status == "reserved" else Outcome.booked_pending_handed_off
     )
     await deps.store.record(
-        state, "handed_off", detail={"rep_name": handoff.rep_name},
+        state, event, detail={"rep_name": handoff.rep_name},
         call_updates={"handoff_id": handoff.handoff_id, "outcome": state.outcome.value}, critical=True,
     )
-    rep = handoff.rep_name or "our senior team"
-    return HandoffOut(rep_name=rep, handoff_id=handoff.handoff_id, say_hint=_transfer_hint(rep)).model_dump()
+
+
+async def _handoff(deps: Deps, state: CallState, body: HandoffIn) -> dict:
+    deps.store.require(state, CallStatus.BOOKED)
+    if not (state.status >= CallStatus.HANDED_OFF and state.handoff_id):
+        await _hand_off(deps, state, clean_text(body.notes, 500))
+    rep = state.handoff_rep or "our senior team"
+    return HandoffOut(rep_name=rep, handoff_id=state.handoff_id, say_hint=_transfer_hint(rep)).model_dump()
 
 
 @router.post("/{call_id}/handoff")
@@ -709,6 +728,10 @@ _CLASSIFIER_OUTCOMES = frozenset({Outcome.carrier_declined, Outcome.caller_hung_
 
 
 async def _complete(deps: Deps, state: CallState, body: CompleteIn) -> dict:
+    if state.status == CallStatus.BOOKED and not state.handoff_id:
+        # The call ended between booking and transfer: the reservation still needs a rep.
+        await _hand_off(deps, state, "Call ended before the transfer; confirm with the carrier.",
+                        event="handed_off_after_call")
     if state.outcome is None:
         try:
             classified = Outcome((body.classified_outcome or "").strip().lower())

@@ -24,6 +24,7 @@ class ErrorCode(StrEnum):
     ROUND_LIMIT = "ROUND_LIMIT"
     NOT_AGREED = "NOT_AGREED"
     BOOKING_FAILED = "BOOKING_FAILED"
+    ALREADY_BOOKED = "ALREADY_BOOKED"
     VALIDATION = "VALIDATION"
     UNAUTHORIZED = "UNAUTHORIZED"
     FORBIDDEN = "FORBIDDEN"
@@ -61,6 +62,9 @@ SAY_HINTS: dict[ErrorCode, str] = {
     ErrorCode.BOOKING_FAILED: (
         "I wasn't able to lock that in on our system. A rep will call you back within the hour "
         "to finalize it."
+    ),
+    ErrorCode.ALREADY_BOOKED: (
+        "You're already booked on a load on this call. Let me get you over to our senior team to confirm it."
     ),
     ErrorCode.VALIDATION: "Sorry, could you repeat that?",
     ErrorCode.UNAUTHORIZED: "",

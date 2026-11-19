@@ -248,6 +248,28 @@ async def test_booking_rejected_creates_callback(fake_tms):
     assert state_of(deps).outcome == Outcome.booking_failed
 
 
+async def test_no_second_load_after_a_booking(fake_tms):
+    app, _, fakes = await searched(fake_tms)
+    await rate(app, "LD09001", "accept")
+    assert (await post(app, f"{BASE}/book", {"load_id": "LD09001"})).json()["status"] == "reserved"
+    assert (await rate(app, "LD09002", "accept"))["error"]["code"] == "ALREADY_BOOKED"
+    assert (await post(app, f"{BASE}/book", {"load_id": "LD09002"})).json()["error"]["code"] == "ALREADY_BOOKED"
+    fakes.clock.advance(6)
+    assert (await post(app, f"{BASE}/loads/search", CHICAGO_VAN)).json()["error"]["code"] == "ALREADY_BOOKED"
+    assert set(fake_tms.bookings) == {"LD09001"}
+
+
+async def test_complete_after_a_booking_without_transfer_queues_the_confirmation(fake_tms):
+    app, deps, fakes = await searched(fake_tms)
+    await rate(app, "LD09001", "accept")
+    await post(app, f"{BASE}/book", {"load_id": "LD09001"})
+    await post(app, f"{BASE}/complete", {"summary": "s", "classified_outcome": "caller_hung_up"})
+    assert [row["kind"] for row in fakes.writer.rows("handoffs")] == ["booking_confirmation"]
+    state = state_of(deps)
+    assert state.outcome == Outcome.booked_handed_off
+    assert state.handoff_id is not None
+
+
 async def reverify_as(app, fakes, mc: str) -> dict:
     """Switch the call to another MC and pass its code (past the 5 s replay window)."""
     fakes.clock.advance(6)
