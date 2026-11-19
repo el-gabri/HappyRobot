@@ -192,15 +192,18 @@ async def test_sender_posts_expected_payload(respx_mock):
         "channel": "email", "to": "ops@example.com", "code": "123456",
         "carrier_name": "ACME FREIGHT LLC", "ttl_minutes": 10,
     }
-    assert request.headers["Authorization"] == "Bearer hr-key"
+    assert request.headers["x-api-key"] == "hr-key"
 
 
-async def test_sender_also_sends_x_api_key(respx_mock):
-    # HappyRobot's docs show both headers for API-key-protected webhook triggers.
+async def test_sender_authenticates_with_the_trigger_key_only(respx_mock):
+    # The OTP Sender trigger's enhanced security checks its own key in x-api-key; the org API
+    # key never needs to leave the API for this call.
     route = respx_mock.post(HOOK).respond(200)
     async with httpx.AsyncClient() as http:
-        await OtpSender(HOOK, "hr-key", http).deliver("email", "ops@example.com", "123456", "ACME", 10)
-    assert route.calls[0].request.headers["x-api-key"] == "hr-key"
+        await OtpSender(HOOK, "trigger-key", http).deliver("email", "ops@example.com", "123456", "ACME", 10)
+    headers = route.calls[0].request.headers
+    assert headers["x-api-key"] == "trigger-key"
+    assert "authorization" not in headers
 
 
 async def test_sender_formats_sms_as_e164(respx_mock):

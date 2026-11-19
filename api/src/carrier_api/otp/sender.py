@@ -44,8 +44,9 @@ class OtpSender:
             response = await self._http.post(
                 self._hook_url,
                 json=payload,
-                # HappyRobot webhook triggers accept the org key as a bearer token or as x-api-key.
-                headers={"Authorization": f"Bearer {self._api_key}", "x-api-key": self._api_key},
+                # The trigger's enhanced security checks its own key in x-api-key; the org API key
+                # is never sent on this call.
+                headers={"x-api-key": self._api_key},
                 timeout=self._timeout,
             )
         except httpx.HTTPError as exc:

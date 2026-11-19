@@ -110,9 +110,10 @@ This deploys to Railway (the default). It runs the Railway CLI through `npx` and
 |---|---|---|
 | `TMS_HOST`, `TMS_PORT`, `TMS_TOKEN` | token | Legacy TMS socket and credential |
 | `FMCSA_WEB_KEY` | yes | FMCSA QCMobile key |
-| `HAPPYROBOT_API_KEY` | yes | Twin REST API and the OTP Sender webhook |
+| `HAPPYROBOT_API_KEY` | yes | Twin REST API |
 | `HAPPYROBOT_API_BASE`, `TWIN_ENVIRONMENT` | no | Default `https://platform.happyrobot.ai/api/v2`, `production` |
 | `OTP_SENDER_HOOK_URL` | for codes | Webhook trigger URL of the "OTP Sender" workflow |
+| `OTP_SENDER_HOOK_KEY` | for codes | That trigger's own key, sent as `x-api-key` (the org API key is never sent there) |
 | `OTP_SECRET` | yes | HMAC key for hashing codes; also derives the negotiation-jitter key |
 | `WORKFLOW_API_KEYS`, `ADMIN_API_KEYS` | yes | Comma-separated bearer keys (rotation-friendly) |
 | `HEALTHCHECK_KEY` | yes (Docker) | Key the container health check sends |

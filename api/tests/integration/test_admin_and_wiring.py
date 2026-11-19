@@ -75,7 +75,7 @@ async def test_create_app_from_env_starts_against_fake_tms(fake_tms, monkeypatch
         "TMS_HOST": "127.0.0.1", "TMS_PORT": str(fake_tms.port), "TMS_TOKEN": "test-token",
         "FMCSA_WEB_KEY": "fmcsa-test", "HAPPYROBOT_API_KEY": "hr-test", "HAPPYROBOT_API_BASE": twin_base,
         "OTP_SECRET": "otp-test", "WORKFLOW_API_KEYS": WORKFLOW_KEY, "ADMIN_API_KEYS": ADMIN_KEY,
-        "OTP_SENDER_HOOK_URL": "https://hooks.test/otp",
+        "OTP_SENDER_HOOK_URL": "https://hooks.test/otp", "OTP_SENDER_HOOK_KEY": "hook-test",
     }
     for name, value in env.items():
         monkeypatch.setenv(name, value)
@@ -99,6 +99,7 @@ async def test_create_app_from_env_starts_against_fake_tms(fake_tms, monkeypatch
         assert app.state.deps.booking.ledger == {"LD09003": "old-call"}
         jitter_key = app.state.deps.jitter_key  # production always jitters, with a key derived from OTP_SECRET
         assert len(jitter_key) == 32 and jitter_key != b"otp-test"
+        assert app.state.deps.otp._sender._api_key == "hook-test"  # the trigger's key, not the org key
     assert ledger.called
 
 

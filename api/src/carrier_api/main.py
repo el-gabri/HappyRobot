@@ -99,7 +99,7 @@ def build_deps(settings: Settings, http: httpx.AsyncClient, clock: Clock | None 
         TwinCarrierRepo(twin),
         clock,
     )
-    sender = OtpSender(settings.otp_sender_hook_url, settings.happyrobot_api_key.get_secret_value(), http)
+    sender = OtpSender(settings.otp_sender_hook_url, settings.otp_sender_hook_key.get_secret_value(), http)
     return Deps(
         settings=settings,
         clock=clock,

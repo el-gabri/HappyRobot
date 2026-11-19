@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     happyrobot_api_key: SecretStr
     happyrobot_api_base: str = "https://platform.happyrobot.ai/api/v2"
     otp_sender_hook_url: str = ""
+    # The OTP Sender trigger's own key (its enhanced security checks x-api-key); not the org key.
+    otp_sender_hook_key: SecretStr = SecretStr("")
     otp_secret: SecretStr
     workflow_api_keys: CsvList = Field(default_factory=list)
     admin_api_keys: CsvList = Field(default_factory=list)
@@ -53,6 +55,7 @@ class Settings(BaseSettings):
             self.fmcsa_web_key.get_secret_value(),
             self.happyrobot_api_key.get_secret_value(),
             self.otp_secret.get_secret_value(),
+            self.otp_sender_hook_key.get_secret_value(),
             self.socrata_app_token,
         ]
         return secrets + list(self.workflow_api_keys) + list(self.admin_api_keys)

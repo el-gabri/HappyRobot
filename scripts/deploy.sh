@@ -19,7 +19,7 @@ DRY_RUN="${DRY_RUN:-0}"
 # Variables the service receives (only those that are set are sent).
 ALLOWLIST=(
   TMS_HOST TMS_PORT TMS_TOKEN FMCSA_WEB_KEY HAPPYROBOT_API_KEY HAPPYROBOT_API_BASE
-  OTP_SENDER_HOOK_URL OTP_SECRET WORKFLOW_API_KEYS ADMIN_API_KEYS TWIN_ENVIRONMENT
+  OTP_SENDER_HOOK_URL OTP_SENDER_HOOK_KEY OTP_SECRET WORKFLOW_API_KEYS ADMIN_API_KEYS TWIN_ENVIRONMENT
   SENIOR_REP_ROSTER LOG_LEVEL HEALTHCHECK_KEY SOCRATA_APP_TOKEN
 )
 REQUIRED=(TMS_TOKEN FMCSA_WEB_KEY HAPPYROBOT_API_KEY OTP_SECRET WORKFLOW_API_KEYS ADMIN_API_KEYS HEALTHCHECK_KEY)
@@ -27,7 +27,7 @@ REQUIRED=(TMS_TOKEN FMCSA_WEB_KEY HAPPYROBOT_API_KEY OTP_SECRET WORKFLOW_API_KEY
 missing=()
 for key in "${REQUIRED[@]}"; do [ -n "${!key:-}" ] || missing+=("$key"); done
 [ ${#missing[@]} -eq 0 ] || die "missing in .env: ${missing[*]}"
-[ -n "${OTP_SENDER_HOOK_URL:-}" ] || printf 'warning: OTP_SENDER_HOOK_URL is empty; verification codes cannot be sent until it is set\n' >&2
+[ -n "${OTP_SENDER_HOOK_URL:-}" ] && [ -n "${OTP_SENDER_HOOK_KEY:-}" ] || printf 'warning: OTP_SENDER_HOOK_URL or OTP_SENDER_HOOK_KEY is empty; verification codes cannot be sent until both are set\n' >&2
 
 run() {
   if [ "$DRY_RUN" = "1" ]; then printf '+ %s\n' "$*"; else "$@"; fi

@@ -153,6 +153,12 @@ def test_socrata_token_is_redacted():
     assert "socrata-token" in make_settings(socrata_app_token="socrata-token").secret_values()
 
 
+def test_otp_sender_hook_key_is_a_secret():
+    settings = make_settings(otp_sender_hook_key="hook-key-123")
+    assert "hook-key-123" in settings.secret_values()
+    assert "hook-key-123" not in repr(settings)
+
+
 def test_fake_clock_advances():
     start = datetime(2026, 11, 18, 15, 0, tzinfo=UTC)
     c = FakeClock()
