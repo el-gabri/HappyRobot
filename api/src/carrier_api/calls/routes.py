@@ -107,6 +107,11 @@ def _channels(state: CallState) -> list[ChannelOut]:
     return [ChannelOut(channel=c.channel, masked=c.masked) for c in state.contacts]
 
 
+def _deliverable(deps: Deps, contacts) -> list:
+    """Only the contacts the OTP Sender can deliver to (OTP_CHANNELS), so no undeliverable channel is offered."""
+    return [c for c in contacts if c.channel in deps.settings.otp_channels]
+
+
 def _eligible_hint(name: str | None) -> str:
     return REASON_SAY_HINTS["ELIGIBLE"].format(legal_name=name or "your company")
 
@@ -183,7 +188,7 @@ async def _verify_carrier(deps: Deps, state: CallState, body: VerifyCarrierIn) -
     state.dot_number = eligibility.dot_number
     state.carrier_name = eligibility.legal_name
     state.fmcsa_status = eligibility.reason_code
-    state.contacts = list(verified.contacts)
+    state.contacts = _deliverable(deps, verified.contacts)
     _write_carrier(deps, mc, verified)
     updates = {
         "mc_number": mc,
@@ -244,7 +249,7 @@ async def _otp_send(deps: Deps, state: CallState, body: OtpSendIn) -> dict:
     if not state.contacts and state.mc_number and state.fmcsa_status == "ELIGIBLE":
         # Contacts live in memory only; after a restart, look them up again (the verifier caches FMCSA).
         verified = await deps.verifier.verify(state.mc_number)
-        state.contacts = list(verified.contacts) if verified.eligibility.eligible else []
+        state.contacts = _deliverable(deps, verified.contacts) if verified.eligibility.eligible else []
     if not state.contacts:
         raise DomainError(ErrorCode.NO_CONTACT_ON_FILE, "no contact on file")
     available = " or ".join(_CHANNEL_LABEL[c.channel] for c in state.contacts)

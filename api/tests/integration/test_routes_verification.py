@@ -1,8 +1,8 @@
 from carrier_api.calls.outcomes import Outcome
 from carrier_api.calls.state import CallStatus
 from carrier_api.errors import SAY_HINTS, ErrorCode
-from tests.conftest import get, make_test_app, post
-from tests.fakes import EMAIL, eligible_carrier, ineligible_carrier
+from tests.conftest import get, make_settings, make_test_app, post
+from tests.fakes import EMAIL, SMS, eligible_carrier, ineligible_carrier
 
 CALL = "run-0001"
 BASE = f"/v1/calls/{CALL}"
@@ -108,6 +108,24 @@ async def test_fmcsa_unavailable_creates_callback():
     assert body["reason_code"] == "FMCSA_UNAVAILABLE"
     assert state_of(deps).outcome == Outcome.fmcsa_unavailable
     assert [row["kind"] for row in fakes.writer.rows("handoffs")] == ["callback"]
+
+
+async def test_only_deliverable_channels_are_offered():
+    # With SMS switched off (no toll-free number yet), the agent must never offer to text a code.
+    app, deps, _ = make_test_app(settings=make_settings(otp_channels="email"))
+    body = (await post(app, f"{BASE}/verify-carrier", {"mc_number": "765432"})).json()
+    assert body["otp_channels"] == [{"channel": "email", "masked": "o***@example.com"}]
+    r = await post(app, f"{BASE}/otp/send", {"channel": "sms"})
+    assert r.json()["error"]["say_hint"] == "I can send it by email. Which works?"
+
+
+async def test_a_phone_only_carrier_with_sms_off_has_no_contact_on_file():
+    app, deps, fakes = make_test_app(settings=make_settings(otp_channels="email"))
+    fakes.verifier.default = eligible_carrier(contacts=(SMS,))
+    body = (await post(app, f"{BASE}/verify-carrier", {"mc_number": "765432"})).json()
+    assert body["otp_channels"] == []
+    assert body["say_hint"] == SAY_HINTS[ErrorCode.NO_CONTACT_ON_FILE]
+    assert state_of(deps).outcome == Outcome.otp_unavailable
 
 
 async def test_verify_no_contact_queues_verification_task():

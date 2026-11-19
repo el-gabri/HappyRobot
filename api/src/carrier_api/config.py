@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     # The OTP Sender trigger's own key (its enhanced security checks x-api-key); not the org key.
     otp_sender_hook_key: SecretStr = SecretStr("")
     otp_secret: SecretStr
+    # Channels the OTP Sender can actually deliver on; callers are only offered these.
+    otp_channels: CsvList = Field(default_factory=lambda: ["email", "sms"])
     workflow_api_keys: CsvList = Field(default_factory=list)
     admin_api_keys: CsvList = Field(default_factory=list)
     twin_environment: Literal["production", "staging"] = "production"
@@ -47,6 +49,14 @@ class Settings(BaseSettings):
     @classmethod
     def _parse_csv(cls, value: Any) -> list[str]:
         return _split_csv(value)
+
+    @field_validator("otp_channels", mode="before")
+    @classmethod
+    def _parse_channels(cls, value: Any) -> list[str]:
+        channels = [channel.lower() for channel in _split_csv(value)]
+        if not channels or not set(channels) <= {"email", "sms"}:
+            raise ValueError(f"OTP_CHANNELS must list email and/or sms: {channels}")
+        return channels
 
     def secret_values(self) -> list[str]:
         """Every value that must never appear in logs."""

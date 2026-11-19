@@ -153,6 +153,13 @@ def test_socrata_token_is_redacted():
     assert "socrata-token" in make_settings(socrata_app_token="socrata-token").secret_values()
 
 
+def test_otp_channels_default_to_both_and_reject_unknown_values():
+    assert make_settings().otp_channels == ["email", "sms"]
+    assert make_settings(otp_channels=" Email ").otp_channels == ["email"]
+    with pytest.raises(ValueError):
+        make_settings(otp_channels="email,fax")
+
+
 def test_otp_sender_hook_key_is_a_secret():
     settings = make_settings(otp_sender_hook_key="hook-key-123")
     assert "hook-key-123" in settings.secret_values()
