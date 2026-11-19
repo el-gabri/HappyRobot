@@ -97,6 +97,8 @@ async def test_create_app_from_env_starts_against_fake_tms(fake_tms, monkeypatch
             health = (await client.get("/v1/admin/health", headers={"Authorization": f"Bearer {ADMIN_KEY}"})).json()
         assert health["tms"]["board_size"] == 12
         assert app.state.deps.booking.ledger == {"LD09003": "old-call"}
+        jitter_key = app.state.deps.jitter_key  # production always jitters, with a key derived from OTP_SECRET
+        assert len(jitter_key) == 32 and jitter_key != b"otp-test"
     assert ledger.called
 
 

@@ -364,13 +364,14 @@ This is deterministic and lives on the server. Notation:
 - **H** = C − P.
 - The policy comes from Twin `negotiation_policy`, so it can be tuned in the App, and is cached for 30 s.
 - Defaults: t₁ = P + 0.40H, t₂ = P + 0.70H, t₃ = P + 0.90H. Each is rounded *down* to $5 and never exceeds C.
+- **Per-load jitter** (Gabriel, 2026-11-19): each percentage is moved by a secret offset of up to ±8 points. That is at most 45% of the gap to the neighbouring round, so the rounds stay strictly increasing and below 100%. The offset comes from HMAC(a key derived from `OTP_SECRET`, `load_id`, round). It is the same every time for a given load, and the caller never learns it.
 
 **State:**
 - `rounds_used` is counted **per call, across loads**, because the brief says "up to three counter rounds per call".
 - Each load has a `current_offer` (starting at P, the pitch) and a status.
 
 **How each carrier reply is handled**
-- **`accept`:** agreed at `current_offer`.
+- **`accept`:** agreed at `current_offer`. An accept that names a rate X is agreed at X when X ≤ `current_offer`. When X is higher, it is handled as a counter, so a misclassified "I'll take it at X" never locks the carrier in at our number.
 - **`counter` with ask X:**
   - X is implausible (below 0.5P or above 2C) → `confirm_rate`. The number was probably misheard. This does not use up a round.
   - `rounds_used` is already 3 → `no_deal`.
@@ -386,7 +387,7 @@ This is deterministic and lives on the server. Notation:
 - The engine never returns C, H, the targets, or any percentage.
 - The final offer stops short of C (90% of headroom by default).
 - The `say_hint`s avoid words like "max", "budget", "room", "limit" or "margin" ("Best I can do on this one is $X").
-- Offers are rounded and grow in steps based on percentages of the headroom, so two counters can't be used to work out C exactly.
+- Offers are rounded and grow in steps based on percentages of the headroom. The steps carry the per-load jitter, so a caller who has learned the 40/70/90 pattern still can't work C out from the counters. Without the jitter, two counters gave C to within about $7 (found in the final code review).
 
 **Tested properties (property-based tests):**
 - It never agrees above C.
@@ -612,6 +613,8 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
 ### Decided by Gabriel
 - Approach A (2026-11-18).
 - Railway for the API (2026-11-18).
+- Classic authoring mode for the HappyRobot workflows (2026-11-19).
+- Secret per-load jitter on the counter targets, so the counters can't reveal the ceiling (2026-11-19; §11).
 
 ### Still open — needs Gabriel (none of these changes the design)
 1. **Deadline.** Not given. The plan orders the work so a demoable end-to-end call exists first, then the App, then QA depth, then the deliverables. If time runs short, the cut falls on polish, not on requirements.

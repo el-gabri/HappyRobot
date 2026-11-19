@@ -163,6 +163,45 @@ def test_say_hints_never_leak_pricing_words():
         assert not (words & BANNED), hint
 
 
+KEY = b"jitter-test-key"
+
+
+def test_jitter_is_deterministic_per_load():
+    # Replays, restarts and repeat calls about the same load must hear the same numbers.
+    assert Policy().for_load(KEY, "LD1") == Policy().for_load(KEY, "LD1")
+
+
+def test_jitter_differs_between_loads_and_keys():
+    jittered = Policy().for_load(KEY, "LD1")
+    assert jittered != Policy().for_load(KEY, "LD2")
+    assert jittered != Policy().for_load(b"another-key", "LD1")
+
+
+def test_no_key_means_no_jitter():
+    assert Policy().for_load(b"", "LD1") == Policy()
+
+
+valid_hundredths = st.lists(st.integers(1, 99), min_size=3, max_size=3, unique=True).map(sorted)
+
+
+@settings(max_examples=300, deadline=None)
+@given(load_id=st.text(min_size=1, max_size=12), hundredths=valid_hundredths)
+def test_jitter_keeps_rounds_ordered_and_within_eight_points(load_id, hundredths):
+    policy = Policy(tuple(Decimal(h) / 100 for h in hundredths), 5)
+    jittered = policy.for_load(KEY, load_id).round_pcts
+    assert Decimal(0) < jittered[0] < jittered[1] < jittered[2] < Decimal(1)
+    for before, after in zip(policy.round_pcts, jittered, strict=True):
+        assert abs(after - before) <= Decimal("0.08")
+
+
+def test_first_counters_no_longer_pin_the_ceiling():
+    # 60 loads with the same posted rate and ceiling: with fixed 40% steps every first counter is
+    # identical, and anyone who knows the step can compute the ceiling from it.
+    firsts = {targets(2000, 2400, Policy().for_load(KEY, f"LD{i}"))[0] for i in range(60)}
+    assert len(firsts) >= 8
+    assert max(firsts) - min(firsts) >= 40
+
+
 actions = st.lists(
     st.tuples(st.sampled_from(["LD1", "LD2"]), st.sampled_from(["accept", "counter", "decline"]), st.floats(0.4, 2.4)),
     max_size=6,
@@ -170,8 +209,11 @@ actions = st.lists(
 
 
 @settings(max_examples=300, deadline=None)
-@given(posted=st.integers(200, 8000), extra=st.one_of(st.none(), st.floats(0, 0.3)), steps=actions)
-def test_engine_invariants(posted, extra, steps):
+@given(
+    posted=st.integers(200, 8000), extra=st.one_of(st.none(), st.floats(0, 0.3)), steps=actions,
+    jitter=st.booleans(),
+)
+def test_engine_invariants(posted, extra, steps, jitter):
     ceilings = {}
     posts = {"LD1": posted, "LD2": posted + 137}
     for load_id, base in posts.items():
@@ -182,7 +224,7 @@ def test_engine_invariants(posted, extra, steps):
         base, ceiling = posts[load_id], ceilings[load_id]
         cap = ceiling if ceiling and ceiling > base else base
         ask = int(base * factor)
-        d = evaluate(state, load_id, base, ceiling, response, ask, Policy())
+        d = evaluate(state, load_id, base, ceiling, response, ask, Policy().for_load(KEY if jitter else b"", load_id))
         assert state.rounds_used <= MAX_ROUNDS
         assert d.rounds_left == MAX_ROUNDS - state.rounds_used
         if d.decision == "agreed":

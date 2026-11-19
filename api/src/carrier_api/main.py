@@ -27,6 +27,7 @@ from carrier_api.fmcsa.census import CensusClient
 from carrier_api.fmcsa.qcmobile import QCMobileClient
 from carrier_api.fmcsa.service import CarrierVerifier
 from carrier_api.logging_setup import configure_logging
+from carrier_api.negotiation.policy import jitter_key
 from carrier_api.otp.sender import OtpSender
 from carrier_api.otp.service import OtpService
 from carrier_api.tms.board import BoardMirror
@@ -111,6 +112,7 @@ def build_deps(settings: Settings, http: httpx.AsyncClient, clock: Clock | None 
         booking=BookingService(tms, writer, clock),
         handoffs=HandoffService(writer, clock, settings.senior_rep_roster),
         writer=writer,
+        jitter_key=jitter_key(settings.otp_secret.get_secret_value()),
     )
 
 

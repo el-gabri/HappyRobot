@@ -592,7 +592,7 @@ async def _rate(deps: Deps, state: CallState, body: RateIn) -> dict:
             raise DomainError(ErrorCode.VALIDATION, "unparseable rate", say_hint="Sorry, what rate was that?") from None
 
     detail = await _detail(deps, state, load_id)
-    policy = await deps.policy_repo.get()
+    policy = (await deps.policy_repo.get()).for_load(deps.jitter_key, load_id)
     decision = evaluate(state.negotiation, load_id, detail.rate, detail.max_buy, response, ask, policy)
 
     offer_row = {

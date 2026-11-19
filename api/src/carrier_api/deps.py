@@ -29,3 +29,6 @@ class Deps:
     handoffs: HandoffService
     writer: TwinWriter
     carriers_writer_enabled: bool = True
+    # Secret for the per-load negotiation jitter (Policy.for_load). Empty means no jitter,
+    # which tests use for exact numbers; build_deps always sets it.
+    jitter_key: bytes = b""

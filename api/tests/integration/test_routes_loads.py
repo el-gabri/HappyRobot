@@ -3,6 +3,8 @@ import json
 from carrier_api.calls.outcomes import Outcome
 from carrier_api.calls.state import CallStatus
 from carrier_api.errors import SAY_HINTS, ErrorCode
+from carrier_api.negotiation.engine import targets
+from carrier_api.negotiation.policy import Policy
 from tests.conftest import make_test_app, post
 
 CALL = "run-0002"
@@ -152,6 +154,16 @@ async def test_rate_counter_flow_and_round_cap(fake_tms):
     assert offers[0]["ceiling_rate"] == 2450 and offers[0]["carrier_ask"] == 2600
     for response in (first, second, third, fourth):
         assert "2450" not in json.dumps(response)
+
+
+async def test_counter_offers_use_the_per_load_jitter(fake_tms):
+    app, deps, _ = await searched(fake_tms)
+    deps.jitter_key = b"route-test-key"
+    expected = targets(2150, 2450, Policy().for_load(b"route-test-key", "LD09001"))[0]
+    assert expected != 2270  # the unjittered 40% step
+    body = await rate(app, "LD09001", "counter", 2600)
+    assert (body["decision"], body["rate"]) == ("counter", expected)
+    assert "2450" not in json.dumps(body)
 
 
 async def test_rate_accepts_dollar_formatted_ask(fake_tms):
