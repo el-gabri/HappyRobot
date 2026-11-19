@@ -145,7 +145,10 @@ async def _verify_carrier(deps: Deps, state: CallState, body: VerifyCarrierIn) -
             ErrorCode.VALIDATION, "invalid MC number", say_hint="Could you repeat your MC number, digits only?"
         ) from None
 
-    if state.mc_number == mc and state.fmcsa_status == "ELIGIBLE" and state.status >= CallStatus.CARRIER_VERIFIED:
+    if (
+        state.mc_number == mc and state.fmcsa_status == "ELIGIBLE" and state.status >= CallStatus.CARRIER_VERIFIED
+        and state.contacts  # a call rebuilt from Twin after a restart has none: verify again (cached)
+    ):
         # Asked again for the same carrier: answer from state, never downgrade progress.
         return VerifyCarrierOut(
             eligible=True, reason_code="ELIGIBLE", say_hint=_eligible_hint(state.carrier_name),
@@ -231,6 +234,10 @@ async def verify_carrier(call_id: str, body: VerifyCarrierIn, request: Request) 
 # --- otp/send ---------------------------------------------------------------------
 async def _otp_send(deps: Deps, state: CallState, body: OtpSendIn) -> dict:
     deps.store.require(state, CallStatus.CARRIER_VERIFIED)
+    if not state.contacts and state.mc_number and state.fmcsa_status == "ELIGIBLE":
+        # Contacts live in memory only; after a restart, look them up again (the verifier caches FMCSA).
+        verified = await deps.verifier.verify(state.mc_number)
+        state.contacts = list(verified.contacts) if verified.eligibility.eligible else []
     if not state.contacts:
         raise DomainError(ErrorCode.NO_CONTACT_ON_FILE, "no contact on file")
     available = " or ".join(_CHANNEL_LABEL[c.channel] for c in state.contacts)
@@ -696,12 +703,18 @@ async def handoff(call_id: str, body: HandoffIn, request: Request) -> JSONRespon
 
 
 # --- complete ---------------------------------------------------------------------
+# The post-call classifier may only fill in outcomes the API can't observe; anything
+# it claims beyond these (a booking, a failed negotiation...) is the API's to decide.
+_CLASSIFIER_OUTCOMES = frozenset({Outcome.carrier_declined, Outcome.caller_hung_up, Outcome.other})
+
+
 async def _complete(deps: Deps, state: CallState, body: CompleteIn) -> dict:
     if state.outcome is None:
         try:
-            state.outcome = Outcome((body.classified_outcome or "").strip().lower())
+            classified = Outcome((body.classified_outcome or "").strip().lower())
         except ValueError:
-            state.outcome = Outcome.other
+            classified = Outcome.other
+        state.outcome = classified if classified in _CLASSIFIER_OUTCOMES else Outcome.other
     try:
         duration = int(float(body.duration_s)) if body.duration_s not in (None, "") else None
     except (TypeError, ValueError):

@@ -266,6 +266,35 @@ async def test_otp_expired_code():
     assert body["say_hint"] == "That code expired. I can send you a new one."
 
 
+async def test_classifier_cannot_set_an_outcome_only_the_api_decides():
+    app, deps, _ = make_test_app()
+    await post(app, f"{BASE}/complete", {"summary": "s", "classified_outcome": "booked_handed_off"})
+    assert state_of(deps).outcome == Outcome.other
+
+
+async def test_classifier_can_record_a_decline():
+    app, deps, _ = await verified_app()
+    await post(app, f"{BASE}/complete", {"summary": "s", "classified_outcome": "Carrier_Declined"})
+    assert state_of(deps).outcome == Outcome.carrier_declined
+
+
+async def test_reverify_after_restart_restores_channels():
+    app, deps, fakes = await verified_app()
+    state_of(deps).contacts = []  # what a call rebuilt from its Twin row looks like
+    fakes.clock.advance(6)
+    body = (await post(app, f"{BASE}/verify-carrier", {"mc_number": "765432"})).json()
+    assert [c["channel"] for c in body["otp_channels"]] == ["email", "sms"]
+    assert fakes.verifier.calls == ["765432", "765432"]
+
+
+async def test_otp_send_after_restart_restores_contacts():
+    app, deps, fakes = await verified_app()
+    state_of(deps).contacts = []
+    body = (await post(app, f"{BASE}/otp/send", {"channel": "email"})).json()
+    assert body["sent"] is True
+    assert fakes.sender.calls[-1]["to"] == "ops@example.com"
+
+
 async def test_mc_change_resets_verification():
     app, deps, fakes = await otp_sent_app()
     await post(app, f"{BASE}/otp/verify", {"code": fakes.sender.last_code})
