@@ -8,7 +8,7 @@ destination the caller dictates.
 import logging
 
 from carrier_api.clock import Clock
-from carrier_api.fmcsa.census import CensusClient
+from carrier_api.fmcsa.census import CensusClient, CensusUnavailable
 from carrier_api.fmcsa.eligibility import evaluate
 from carrier_api.fmcsa.models import (
     CarrierRecord,
@@ -60,7 +60,12 @@ class CarrierVerifier:
             )
             return VerifiedCarrier(eligibility, [], record)
         eligibility = evaluate(carrier, record)
-        contacts = await self._contacts(record, eligibility) if eligibility.eligible else []
+        try:
+            contacts = await self._contacts(record, eligibility) if eligibility.eligible else []
+        except CensusUnavailable:
+            # Without the contact lookup the call can't be verified: fail closed, like an FMCSA outage.
+            unavailable = Eligibility(False, "FMCSA_UNAVAILABLE", eligibility.legal_name, eligibility.dot_number, None)
+            return VerifiedCarrier(unavailable, [], record)
         return VerifiedCarrier(eligibility, contacts, record)
 
     async def _read_record(self, mc: str) -> CarrierRecord | None:

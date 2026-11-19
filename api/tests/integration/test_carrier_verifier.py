@@ -152,9 +152,19 @@ async def test_repo_error_counts_as_no_record(respx_mock, http, clock):
     assert v.contacts[0].source == "fmcsa_census"
 
 
-async def test_census_failure_yields_no_contacts(respx_mock, http, clock):
+async def test_census_failure_fails_closed_like_fmcsa_down(respx_mock, http, clock):
+    # An unreachable contact lookup is an outage, not "no contact on file" (which queues a data fix).
     respx_mock.get(QC_URL).mock(return_value=httpx.Response(200, json=fixture("qc_eligible.json")))
     respx_mock.get(url__startswith=CENSUS).mock(return_value=httpx.Response(500))
+    v = await make(http, FakeRepo(), clock).verify(MC)
+    assert v.eligibility.eligible is False
+    assert v.eligibility.reason_code == "FMCSA_UNAVAILABLE"
+    assert v.contacts == []
+
+
+async def test_census_without_a_row_yields_no_contacts(respx_mock, http, clock):
+    respx_mock.get(QC_URL).mock(return_value=httpx.Response(200, json=fixture("qc_eligible.json")))
+    respx_mock.get(url__startswith=CENSUS).mock(return_value=httpx.Response(200, json=[]))
     v = await make(http, FakeRepo(), clock).verify(MC)
     assert v.eligibility.eligible is True
     assert v.contacts == []
