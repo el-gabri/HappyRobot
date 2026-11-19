@@ -195,6 +195,14 @@ async def test_sender_posts_expected_payload(respx_mock):
     assert request.headers["Authorization"] == "Bearer hr-key"
 
 
+async def test_sender_also_sends_x_api_key(respx_mock):
+    # HappyRobot's docs show both headers for API-key-protected webhook triggers.
+    route = respx_mock.post(HOOK).respond(200)
+    async with httpx.AsyncClient() as http:
+        await OtpSender(HOOK, "hr-key", http).deliver("email", "ops@example.com", "123456", "ACME", 10)
+    assert route.calls[0].request.headers["x-api-key"] == "hr-key"
+
+
 async def test_sender_formats_sms_as_e164(respx_mock):
     route = respx_mock.post(HOOK).mock(return_value=httpx.Response(200))
     async with httpx.AsyncClient() as http:
