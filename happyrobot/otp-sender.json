@@ -3,32 +3,39 @@
   "purpose": "Delivers a one-time verification code that the Carrier Sales API generated. The code never enters the voice workflow.",
   "trigger": {
     "type": "predefined_request",
-    "authentication": "api_key",
+    "authentication": "enhanced security: a per-trigger key the caller sends as x-api-key (OTP_SENDER_HOOK_KEY), not the org API key",
+    "url": "https://workflows.platform.happyrobot.ai/hooks/<workflow slug>",
     "fields": {
       "channel": "string",
       "to": "string",
       "code": "string",
       "carrier_name": "string",
       "ttl_minutes": "number"
-    },
-    "hidden_fields": ["code", "to"]
+    }
   },
+  "data_retention_days": 7,
+  "data_note": "The trigger type has no hidden-fields option, so code and destination appear in this workflow's run details to workspace members. Codes expire after 10 minutes and only work for their own call and MC; run data is deleted after 7 days.",
   "paths": [
     {
       "when": {"field": "channel", "equals": "sms"},
+      "enabled": false,
+      "disabled_because": "The workspace has no toll-free number yet. Add one, add a Send SMS step under this path (use_existing_toll_free), then set OTP_CHANNELS=email,sms on the API.",
       "action": "send_sms",
-      "provider": "existing_toll_free",
+      "provider": "use_existing_toll_free",
       "to": "to",
       "message": "message"
     },
     {
       "when": {"field": "channel", "equals": "email"},
+      "enabled": true,
       "action": "happyrobot_email.send_email",
+      "from_name": "HappyRobot Logistics",
       "to": "to",
       "subject": "Your HappyRobot Logistics verification code",
       "body": "message"
     }
   ],
   "fallback": "none",
+  "api_otp_channels": "email",
   "message": "HappyRobot Logistics verification code: {code}. It expires in {ttl_minutes} minutes."
 }

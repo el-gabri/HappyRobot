@@ -152,7 +152,18 @@ async def test_otp_sender_definition_matches_the_api_payload(respx_mock):
     async with httpx.AsyncClient() as http:
         await OtpSender(HOOK, "k", http).deliver("email", "a@b.co", "123456", "ACME", 10)
     assert set(OTP["trigger"]["fields"]) == set(json.loads(route.calls[0].request.content))
-    assert {"code", "to"} <= set(OTP["trigger"]["hidden_fields"])
+    # The platform's predefined-request trigger has no hidden-fields option, so the code's exposure in
+    # OTP Sender run details is bounded by the shortest data retention instead (codes expire in 10 min).
+    assert OTP["data_retention_days"] <= 7
     assert OTP["message"].format(code="123456", ttl_minutes=10) == (
         "HappyRobot Logistics verification code: 123456. It expires in 10 minutes."
     )
+
+
+def test_otp_sender_offers_sms_only_when_its_path_is_enabled():
+    sms = next(p for p in OTP["paths"] if p["when"]["equals"] == "sms")
+    email = next(p for p in OTP["paths"] if p["when"]["equals"] == "email")
+    assert email["enabled"] is True
+    # With no toll-free number the SMS path is off, and the API must be told (OTP_CHANNELS=email).
+    assert sms["enabled"] is False
+    assert OTP["api_otp_channels"] == "email"

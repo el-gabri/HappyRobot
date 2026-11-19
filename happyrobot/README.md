@@ -7,7 +7,7 @@ These files define the two HappyRobot workflows the Carrier Sales API works with
 | [`inbound-carrier-sales/prompt.md`](inbound-carrier-sales/prompt.md) | The prompt of the Inbound Voice Agent "Riley" (Identity, Objective, Flow, Hard rules, Style) |
 | [`inbound-carrier-sales/tools.json`](inbound-carrier-sales/tools.json) | The agent's seven tools. Each tool has: its parameters, the message the caller hears while it runs, whether it ends the call, and the fields of its Tool Call Result that the agent may see. Each tool's child is a Webhook POST to `@env.CARRIER_API_URL/v1/calls/@current.run_id/<route>`. |
 | [`inbound-carrier-sales/post-call.json`](inbound-carrier-sales/post-call.json) | The steps after the call: AI Extract, then *Write to Twin* `call_summaries`, then Webhook `POST /complete` |
-| [`otp-sender.json`](otp-sender.json) | The "OTP Sender" workflow: a predefined-request trigger (API key, with `code` and `to` hidden from run details), then a channel condition, then *Send SMS* (toll-free) or *HappyRobot Email: Send Email* |
+| [`otp-sender.json`](otp-sender.json) | The "OTP Sender" workflow: a predefined-request trigger (its own key in `x-api-key`; run data kept 7 days), then a channel condition, then *HappyRobot Email: Send Email*. The SMS path stays empty until the workspace has a toll-free number. |
 
 ## Rebuilding a workflow (Classic)
 
@@ -26,8 +26,9 @@ The two variables must hold real values in the platform. They are never written 
 
 | Item | Value |
 |---|---|
-| OTP Sender: workflow id / slug | *(Task 4)* |
-| OTP Sender: hook URL (production) | *(Task 4)* |
+| OTP Sender: workflow id / slug | `01a1f49c-ab67-7dcd-af86-acdb7562a5f5` / `yzpmw50oo9db`, version `w6d8p40rd6rm` (live in production since 2026-11-19) |
+| OTP Sender: hook URL (production) | `https://workflows.platform.happyrobot.ai/hooks/yzpmw50oo9db`. The docs' `platform.happyrobot.ai/hooks/…` returns 404. |
+| OTP Sender: trigger key | Set from `.env` (`OTP_SENDER_HOOK_KEY`) by a script, never pasted. Checked live: no key → 401, wrong key → 401, right key → run started. |
 | Inbound Carrier Sales: workflow id / slug | *(Task 6)* |
 | Inbound Carrier Sales: published version | *(Task 6)* |
 | Web call (development) | *(Task 6)* |
