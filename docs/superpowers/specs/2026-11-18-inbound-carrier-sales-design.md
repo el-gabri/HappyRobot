@@ -118,7 +118,9 @@ These come from the recon done on 2026-11-18.
 - `MAX_BUY`/`RATE` ranges from 1.05 to 1.25, with a median of 1.13. The ceiling is always above the posted rate. The handbook's samples showed the opposite.
 
 **`LOAD_BOOK`**
-- The rate-validation rule is still unknown. Probing it books a real load, so it is blocked until you approve.
+- Observed live on 2026-11-19 with three probe bookings Gabriel approved, on loads whose pickup had passed: the TMS accepted the posted rate, the midpoint between the posted rate and `MAX_BUY`, and `MAX_BUY` + $50. **It does not check the rate against the ceiling**, so the API's own checks are the only ones (§12).
+- A booking comes back `STATUS:PENDING` (a tentative booking), with a 16-character `BOOKING_REF` and a UTC `TIMESTAMP`. The load then shows `PENDING`, so it drops out of searches, which only offer `OPEN` loads.
+- The protocol has no cancel command: a booking is permanent for our token.
 - The handbook shows that `ALREADY_BOOKED` is sticky per token.
 
 ### FMCSA
@@ -402,8 +404,9 @@ This is deterministic and lives on the server. Notation:
 - `book_load` requires the load to be `agreed`.
 - It sends `LOAD_BOOK` with `MC_NUM` and the integer `AGREED_RATE`.
 - The result is recorded in `bookings` as one of `reserved`, `reserved_pending`, `covered` or `failed`.
-- `INVALID_RATE` should never happen, because the engine bounds the rate. If it does, the booking becomes `failed` and is flagged in the queue for a rep.
-- The exact TMS rate rule will be learned by probing a few loads, once you approve (see §20).
+- The TMS doesn't check the rate against `MAX_BUY` (§3), so the ceiling is enforced on our side only, twice: the engine never agrees above it, and the TMS client refuses to send a `LOAD_BOOK` above it (`CEILING_GUARD`, booking `failed`).
+- A successful booking comes back `PENDING` (tentative). We record it as `reserved`, and the senior rep confirms it through the handoff.
+- `INVALID_RATE` hasn't been seen. If it ever comes back, the booking becomes `failed` and is flagged in the queue for a rep.
 
 **Handoff (mocked)**
 - `transfer_to_senior_rep` writes a `handoffs` row (kind `booking_confirmation`, status `waiting`) and returns a rep name from a configured roster.
@@ -615,11 +618,11 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
 - Railway for the API (2026-11-18).
 - Classic authoring mode for the HappyRobot workflows (2026-11-19).
 - Secret per-load jitter on the counter targets, so the counters can't reveal the ceiling (2026-11-19; §11).
+- Three probe bookings to learn the `LOAD_BOOK` rate rule (2026-11-19). The TMS accepts any rate, including above `MAX_BUY` (§3, §12).
 
 ### Still open — needs Gabriel (none of these changes the design)
 1. **Deadline.** Not given. The plan orders the work so a demoable end-to-end call exists first, then the App, then QA depth, then the deliverables. If time runs short, the cut falls on polish, not on requirements.
-2. **OK to book 2–3 TMS loads** whose pickup is today or past, to learn the `LOAD_BOOK` rate rule. Each booking is permanent for our token. Until then the adapter treats `INVALID_RATE` as described in §12.
-3. **Prerequisites before the build steps that need them:**
+2. **Prerequisites before the build steps that need them:**
    - Turn on Twin (Settings → Twin Database).
    - Make the repo private.
    - Create a Railway project and token, and put it in `.env` as `RAILWAY_TOKEN`.
