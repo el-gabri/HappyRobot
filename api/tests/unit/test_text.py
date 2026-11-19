@@ -28,13 +28,15 @@ from carrier_api.text import (
         ("mc 133 655", "133655"),
         ("#133655", "133655"),
         ("M.C. 133655", "133655"),
+        ("0133655", "133655"),  # leading zeros name the same carrier (blocklist, contacts, OTP limits)
+        ("MC 00133655", "133655"),
     ],
 )
 def test_normalize_mc_spoken_forms(raw, exp):
     assert normalize_mc(raw) == exp
 
 
-@pytest.mark.parametrize("raw", ["", "MC", "abc", "123456789", "13a655"])
+@pytest.mark.parametrize("raw", ["", "MC", "abc", "123456789", "13a655", "0", "000"])
 def test_normalize_mc_rejects(raw):
     with pytest.raises(ValueError):
         normalize_mc(raw)

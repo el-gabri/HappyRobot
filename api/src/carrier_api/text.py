@@ -39,9 +39,15 @@ EQUIPMENT_SYNONYMS: dict[str, str] = {
 
 
 def normalize_mc(raw: str) -> str:
-    """'MC-133-655', 'M.C. 133655', '#133655' -> '133655'. 1-8 digits or ValueError."""
+    """'MC-133-655', 'M.C. 133655', '#133655', '0133655' -> '133655'. 1-8 digits or ValueError.
+
+    Leading zeros are dropped so one carrier has one key (blocklist, contacts, OTP limits).
+    """
     digits = _MC_SEPARATORS.sub("", _MC_PREFIX.sub("", raw or ""))
-    if not re.fullmatch(r"\d{1,8}", digits):
+    if not re.fullmatch(r"\d+", digits):
+        raise ValueError(f"invalid MC number: {raw!r}")
+    digits = digits.lstrip("0")
+    if not 1 <= len(digits) <= 8:
         raise ValueError(f"invalid MC number: {raw!r}")
     return digits
 
