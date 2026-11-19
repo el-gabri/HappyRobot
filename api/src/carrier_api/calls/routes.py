@@ -5,6 +5,7 @@ within 5 s (webhook retries), and returns HTTP 200 with ok=true/false.
 """
 
 import asyncio
+import logging
 import re
 import uuid
 from collections.abc import Awaitable, Callable
@@ -54,8 +55,10 @@ from carrier_api.text import (
     spoken_when,
 )
 from carrier_api.tms.board import SearchQuery
-from carrier_api.tms.errors import TmsUnavailable, TmsUnknownLoad
+from carrier_api.tms.errors import TmsError, TmsUnavailable, TmsUnknownLoad
 from carrier_api.tms.models import CHICAGO, Load, LoadDetail
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/v1/calls", dependencies=[Depends(require_workflow)])
 
@@ -91,6 +94,10 @@ async def _run(request: Request, call_id: str, route: str, payload: dict, handle
             body = await handler(deps, state)
         except DomainError as exc:
             body = exc.to_body()
+        except Exception:
+            # Never a bare 500: the agent gets a say_hint it can relay. Not remembered, so a retry runs again.
+            log.exception("unexpected error on %s for call %s", route, call_id)
+            return JSONResponse(DomainError(ErrorCode.INTERNAL, "internal error").to_body())
         deps.store.remember(call_id, route, payload, body)
         return JSONResponse(body)
 
@@ -289,6 +296,9 @@ async def otp_send(call_id: str, body: OtpSendIn, request: Request) -> JSONRespo
 
 
 # --- otp/verify -------------------------------------------------------------------
+_VERIFIED_HINT = "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+
+
 def _code_digits(raw: str | int | None) -> str:
     if isinstance(raw, int) and 0 <= raw <= 999_999:
         return f"{raw:06d}"  # a JSON number loses leading zeros
@@ -303,6 +313,12 @@ async def _otp_verify(deps: Deps, state: CallState, body: OtpVerifyIn) -> dict:
             ErrorCode.VALIDATION, "code must be 6 digits",
             say_hint="The code should be six digits. Could you read it again?",
         )
+    if state.otp_status == "verified" and state.status >= CallStatus.OTP_VERIFIED:
+        # Already verified on this call: a repeated check must not count attempts or lock the call.
+        return OtpVerifyOut(
+            verified=True, attempts_left=deps.otp.attempts_left(state.call_id), locked=False, expired=False,
+            say_hint=_VERIFIED_HINT,
+        ).model_dump()
     try:
         result = deps.otp.verify(state.call_id, state.mc_number, code)
     except NoActiveChallenge:
@@ -319,9 +335,10 @@ async def _otp_verify(deps: Deps, state: CallState, body: OtpVerifyIn) -> dict:
         state.status = max(state.status, CallStatus.OTP_VERIFIED)
         state.otp_status = "verified"
         await deps.store.record(
-            state, "otp_verified", actor="carrier", call_updates={"otp_status": "verified"}, critical=True
+            state, "otp_verified", actor="carrier",
+            call_updates={"otp_status": "verified", "mc_number": state.mc_number}, critical=True,
         )
-        hint = "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+        hint = _VERIFIED_HINT
     elif result.locked:
         state.otp_status = "locked"
         state.outcome = Outcome.otp_failed
@@ -353,7 +370,7 @@ async def otp_verify(call_id: str, body: OtpVerifyIn, request: Request) -> JSONR
 
 
 # --- loads/search -----------------------------------------------------------------
-DETAIL_BUDGET_S = 5.0
+DETAIL_MARGIN_S = 0.5
 _STATE_NAMES = {code: name.title().replace(" Of ", " of ") for name, code in STATES.items()}
 _RESPONSE_ALIASES = {
     "accept": "accept", "accepted": "accept", "yes": "accept", "ok": "accept", "okay": "accept",
@@ -387,17 +404,25 @@ def _pitch(load: Load, detail: LoadDetail | None) -> LoadPitch:
     )
 
 
+def detail_budget(board) -> float:
+    """How long a search waits for its LOAD_GETs: past the board's own deadline, so the
+    board's cached-detail fallback (spec §8) still has time to answer."""
+    return board.detail_deadline_s + DETAIL_MARGIN_S
+
+
 async def _pitches(deps: Deps, loads: list[Load]) -> tuple[list[LoadPitch], list[LoadDetail]]:
-    """Re-check every candidate with a live LOAD_GET (concurrently, within budget)."""
+    """Re-check every candidate with a live LOAD_GET (concurrently, within budget).
+
+    A fetch that misses the budget only loses its own detail: that load is pitched
+    from the board row, and every finished fetch is kept.
+    """
     if not loads:
         return [], []
-    try:
-        results = await asyncio.wait_for(
-            asyncio.gather(*(deps.board.detail(load.load_id) for load in loads), return_exceptions=True),
-            timeout=DETAIL_BUDGET_S,
-        )
-    except TimeoutError:
-        results = [None] * len(loads)
+    tasks = [asyncio.ensure_future(deps.board.detail(load.load_id)) for load in loads]
+    done, pending = await asyncio.wait(tasks, timeout=detail_budget(deps.board))
+    for task in pending:
+        task.cancel()
+    results = [(task.exception() or task.result()) if task in done else None for task in tasks]
     pitches: list[LoadPitch] = []
     details: list[LoadDetail] = []
     for load, result in zip(loads, results, strict=True):
@@ -526,16 +551,23 @@ async def loads_search(call_id: str, body: LoadSearchIn, request: Request) -> JS
 
 
 # --- rate -------------------------------------------------------------------------
-async def _detail(deps: Deps, state: CallState, load_id: str) -> LoadDetail:
+async def _detail(deps: Deps, state: CallState, load_id: str, *, require_open: bool = True) -> LoadDetail:
+    """The load's detail (with its ceiling), from this call's search or a live LOAD_GET.
+
+    A live fetch also re-checks the load is still OPEN, so no rounds are spent on a covered
+    load. Booking skips that check: the TMS itself answers for a covered load.
+    """
     detail = state.load_details.get(load_id)
     if detail is not None:
         return detail
     try:
         detail = await deps.board.detail(load_id)
-    except TmsUnavailable:
-        raise DomainError(ErrorCode.TMS_UNAVAILABLE, "load details unavailable") from None
     except TmsUnknownLoad:
         raise DomainError(ErrorCode.LOAD_NOT_AVAILABLE, "load not found") from None
+    except TmsError as exc:  # deadline, circuit open, auth or protocol trouble: the board is unavailable
+        raise DomainError(ErrorCode.TMS_UNAVAILABLE, f"load details unavailable: {type(exc).__name__}") from None
+    if require_open and detail.status != "OPEN":
+        raise DomainError(ErrorCode.LOAD_NOT_AVAILABLE, "load no longer open")
     state.load_details[load_id] = detail
     return detail
 
@@ -553,7 +585,7 @@ async def _rate(deps: Deps, state: CallState, body: RateIn) -> dict:
             say_hint="Sorry, are you taking the load, or do you have a number in mind?",
         )
     ask = None
-    if response == "counter" and body.carrier_rate not in (None, ""):
+    if response in ("counter", "accept") and body.carrier_rate not in (None, ""):
         try:
             ask = parse_money(body.carrier_rate)
         except ValueError:
@@ -641,7 +673,7 @@ async def _book(deps: Deps, state: CallState, body: BookIn) -> dict:
     if load_id != state.agreed_load_id:
         raise DomainError(ErrorCode.NOT_AGREED, "no agreed rate for this load")
     try:
-        detail = await _detail(deps, state, load_id)
+        detail = await _detail(deps, state, load_id, require_open=False)
     except DomainError as exc:
         if exc.code == ErrorCode.TMS_UNAVAILABLE:
             await _booking_failed(deps, state, load_id, "TMS_UNAVAILABLE")

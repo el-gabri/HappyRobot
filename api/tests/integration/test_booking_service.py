@@ -128,6 +128,13 @@ async def test_missing_max_buy_uses_posted_as_ceiling(service, fake_tms):
     assert at_posted.status == "reserved"
 
 
+async def test_max_buy_below_posted_uses_posted_as_ceiling(service, fake_tms):
+    # Matches the engine (spec §11): with MAX_BUY at or under RATE, the ceiling is the posted rate.
+    detail = replace(detail_for(fake_tms, "LD09001"), max_buy=2000)
+    outcome = await service.book("r1", MC, detail, 2150)
+    assert outcome.status == "reserved"
+
+
 async def test_tms_unavailable_is_failed_and_can_be_retried(service, client, fake_tms):
     detail = detail_for(fake_tms, "LD09001")
     client.circuit.force_open("maintenance")

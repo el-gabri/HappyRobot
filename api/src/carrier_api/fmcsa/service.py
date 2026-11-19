@@ -41,6 +41,7 @@ class CarrierVerifier:
         self._eligible_ttl = eligible_ttl_s
         self._failure_ttl = failure_ttl_s
         self._cache: dict[str, tuple[dict | None, float]] = {}
+        self._census_cache: dict[int, tuple[tuple[str | None, str | None], float]] = {}
 
     def cache_entries(self) -> int:
         return len(self._cache)
@@ -88,13 +89,35 @@ class CarrierVerifier:
         self._cache[mc] = (carrier, now)
         return carrier
 
+    async def _census_contact(self, dot_number: int, record: CarrierRecord | None) -> tuple[str | None, str | None]:
+        """The carrier's FMCSA-registered (email, phone).
+
+        Cached like an eligible FMCSA answer, because the census throttles shared egress IPs.
+        During a census outage, the contact an earlier lookup saved in Twin is used; with none,
+        CensusUnavailable propagates and the call fails closed.
+        """
+        now = self._clock.monotonic()
+        cached = self._census_cache.get(dot_number)
+        if cached is not None and now - cached[1] <= self._eligible_ttl:
+            return cached[0]
+        try:
+            contact = await self._census.contact(dot_number)
+        except CensusUnavailable:
+            if record is not None and record.contact_source == "fmcsa_census" and (
+                record.contact_email or record.contact_phone
+            ):
+                return record.contact_email, record.contact_phone
+            raise
+        self._census_cache[dot_number] = (contact, now)
+        return contact
+
     async def _contacts(self, record: CarrierRecord | None, eligibility: Eligibility) -> list[ContactOption]:
         if record is not None and record.contact_source == "ops_verified" and (
             record.contact_email or record.contact_phone
         ):
             email, phone, source = record.contact_email, record.contact_phone, "ops_verified"
         elif eligibility.dot_number:
-            email, phone = await self._census.contact(eligibility.dot_number)
+            email, phone = await self._census_contact(eligibility.dot_number, record)
             source = "fmcsa_census"
         else:
             return []

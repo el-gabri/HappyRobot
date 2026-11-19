@@ -97,7 +97,25 @@ class TmsClient:
         trial = self.circuit.state == "half_open"
         if not self.circuit.allow():
             raise TmsUnavailable("circuit_open")
+        try:
+            return await self._attempts(
+                command, fields, deadline_s, expect_one=expect_one, booking=booking, trial=trial
+            )
+        finally:
+            if trial:
+                # A probe that was cancelled (or never sent) must not hold the half-open slot forever.
+                self.circuit.release_trial()
 
+    async def _attempts(
+        self,
+        command: Command,
+        fields: Mapping[str, str],
+        deadline_s: float,
+        *,
+        expect_one: bool,
+        booking: bool,
+        trial: bool,
+    ) -> list[dict[str, str]]:
         line = encode_request(command, self._token, fields)
         deadline = time.monotonic() + deadline_s
         attempt = 0

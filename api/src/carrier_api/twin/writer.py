@@ -2,8 +2,8 @@
 
 One consumer applies writes in the order they were queued, so a row's insert
 always lands before its updates. Calls never wait on Twin except for the few
-critical writes (agreement, booking, handoff), which get 1.5 s and then fall
-back to the queue.
+critical writes (agreement, booking, handoff), which wait up to 1.5 s without
+overtaking older queued writes, and otherwise stay queued in order.
 """
 
 import asyncio
@@ -28,6 +28,8 @@ class _Op:
     values: dict | None = None
     pk: dict | None = None
     updates: dict | None = None
+    # Set for a critical write waiting its turn behind older queued writes: True once applied.
+    applied: asyncio.Future | None = None
 
 
 def _check_columns(table: str, *column_sets: dict | None) -> None:
@@ -79,9 +81,21 @@ class TwinWriter:
         updates: dict | None = None,
         timeout_s: float = 1.5,
     ) -> bool:
-        """Write synchronously; on timeout or error queue it and return False."""
+        """Write within timeout_s, keeping queue order. True once applied; False if it is still queued.
+
+        When older writes are queued, this one waits its turn instead of overtaking them,
+        so a newer value never lands before an older one (or a row's update before its insert).
+        """
         _check_columns(table, values, pk, updates)
         op = _Op(kind, table, values=values, pk=pk, updates=updates)
+        if self._queue:
+            op.applied = asyncio.get_running_loop().create_future()
+            self._push(op)
+            try:
+                return await asyncio.wait_for(asyncio.shield(op.applied), timeout=timeout_s)
+            except TimeoutError:
+                log.warning("critical Twin write to %s still queued after %.1fs", table, timeout_s)
+                return False
         try:
             await asyncio.wait_for(self._apply(op), timeout=timeout_s)
             return True
@@ -113,9 +127,11 @@ class TwinWriter:
                 continue
             op = self._queue[0]
             attempt = 0
+            applied = False
             while True:
                 try:
                     await self._apply(op)
+                    applied = True
                     break
                 except TwinError as exc:
                     if _is_permanent(exc) and attempt >= PERMANENT_RETRIES - 1:
@@ -128,6 +144,8 @@ class TwinWriter:
                 except Exception:  # never let the writer die
                     log.exception("unexpected error writing to Twin %s", op.table)
                     await asyncio.sleep(self._backoff[0])
+            if op.applied is not None and not op.applied.done():
+                op.applied.set_result(applied)
             if self._queue and self._queue[0] is op:
                 self._queue.popleft()
 

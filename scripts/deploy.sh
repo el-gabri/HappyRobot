@@ -92,8 +92,11 @@ deploy_cloudrun() {
     printf "%s: '%s'\n" "$key" "${!key//\'/\'\'}" >> "$envfile"
   done
   # Cloud Run's IAM gate stays open: HappyRobot calls in with the app's own bearer keys.
+  # One always-on instance with CPU between requests: call state lives in memory, and the
+  # board refresh and Twin writer run in the background.
   run gcloud run deploy "$SERVICE" --source "$ROOT/api" --region "$region" \
-    --allow-unauthenticated --port 8000 --env-vars-file "$envfile" --max-instances 1
+    --allow-unauthenticated --port 8000 --env-vars-file "$envfile" \
+    --min-instances 1 --max-instances 1 --no-cpu-throttling
 }
 
 case "$TARGET" in

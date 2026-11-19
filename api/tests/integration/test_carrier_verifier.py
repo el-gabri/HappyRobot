@@ -162,6 +162,40 @@ async def test_census_failure_fails_closed_like_fmcsa_down(respx_mock, http, clo
     assert v.contacts == []
 
 
+def census_record() -> CarrierRecord:
+    """A carrier row whose contacts came from an earlier census lookup."""
+    return CarrierRecord(
+        mc_number=MC, dot_number=1234567, legal_name="ACME FREIGHT LLC", contact_email="ops@example.com",
+        contact_phone="8005550123", contact_source="fmcsa_census", status="active", block_reason=None,
+    )
+
+
+async def test_census_failure_falls_back_to_the_last_census_contact_in_twin(respx_mock, http, clock):
+    respx_mock.get(QC_URL).mock(return_value=httpx.Response(200, json=fixture("qc_eligible.json")))
+    respx_mock.get(url__startswith=CENSUS).mock(return_value=httpx.Response(429))
+    v = await make(http, FakeRepo(census_record()), clock).verify(MC)
+    assert v.eligibility.eligible is True
+    assert [(c.channel, c.destination, c.source) for c in v.contacts] == [
+        ("email", "ops@example.com", "fmcsa_census"), ("sms", "8005550123", "fmcsa_census"),
+    ]
+
+
+async def test_census_answers_are_cached_per_dot_number(respx_mock, http, clock):
+    respx_mock.get(QC_URL).mock(return_value=httpx.Response(200, json=fixture("qc_eligible.json")))
+    census = respx_mock.get(url__startswith=CENSUS).mock(
+        return_value=httpx.Response(200, json=fixture("census_contact.json"))
+    )
+    verifier = make(http, FakeRepo(), clock)
+    await verifier.verify(MC)
+    clock.advance(3600)
+    second = await verifier.verify(MC)
+    assert census.call_count == 1  # the census throttles shared IPs: don't ask again for the same carrier
+    assert second.contacts[0].destination == "ops@example.com"
+    clock.advance(43201)
+    await verifier.verify(MC)
+    assert census.call_count == 2
+
+
 async def test_census_without_a_row_yields_no_contacts(respx_mock, http, clock):
     respx_mock.get(QC_URL).mock(return_value=httpx.Response(200, json=fixture("qc_eligible.json")))
     respx_mock.get(url__startswith=CENSUS).mock(return_value=httpx.Response(200, json=[]))

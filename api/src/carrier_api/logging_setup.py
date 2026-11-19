@@ -24,12 +24,24 @@ class RedactingFilter(logging.Filter):
         return text
 
     def filter(self, record: logging.LogRecord) -> bool:
-        message = record.getMessage()
+        try:
+            message = record.getMessage()
+        except Exception:
+            # A malformed log call: leave it for the handler to report, never raise from the caller's line.
+            return True
         redacted = self.redact(message)
         if redacted != message:
             record.msg = redacted
             record.args = ()
+        if record.exc_info and not record.exc_text:
+            # Tracebacks are formatted later by handlers; format and redact them now (formatters reuse exc_text).
+            record.exc_text = self.redact(_TRACEBACKS.formatException(record.exc_info))
+        if record.stack_info:
+            record.stack_info = self.redact(record.stack_info)
         return True
+
+
+_TRACEBACKS = logging.Formatter()
 
 
 def configure_logging(settings: Settings) -> None:

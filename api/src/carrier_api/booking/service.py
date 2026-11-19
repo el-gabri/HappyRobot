@@ -66,7 +66,8 @@ class BookingService:
         return await self._finish(key, mc, detail, agreed_rate, outcome)
 
     async def _attempt(self, call_id: str, mc: str, detail: LoadDetail, agreed_rate: int) -> BookingOutcome:
-        ceiling = detail.max_buy if detail.max_buy is not None else detail.rate
+        # Same ceiling as the engine (spec §11): MAX_BUY, or the posted rate when MAX_BUY is missing or below it.
+        ceiling = max(detail.rate, detail.max_buy or 0)
         try:
             confirmation = await self._client.book(
                 detail.load_id, mc, agreed_rate, max_allowed=ceiling, deadline_s=self._deadline

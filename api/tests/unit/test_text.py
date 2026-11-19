@@ -36,6 +36,12 @@ def test_normalize_mc_spoken_forms(raw, exp):
     assert normalize_mc(raw) == exp
 
 
+@pytest.mark.parametrize("raw", ["1e30", "9" * 40, 1e30, "2,000,000"])
+def test_parse_money_rejects_implausibly_large_amounts(raw):
+    with pytest.raises(ValueError):
+        parse_money(raw)
+
+
 @pytest.mark.parametrize("raw", ["", "MC", "abc", "123456789", "13a655", "0", "000"])
 def test_normalize_mc_rejects(raw):
     with pytest.raises(ValueError):

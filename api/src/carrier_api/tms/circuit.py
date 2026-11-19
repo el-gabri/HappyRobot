@@ -36,6 +36,13 @@ class CircuitBreaker:
             return True
         return False
 
+    def release_trial(self) -> None:
+        """A half-open probe ended without recording a result (cancelled, or never sent).
+
+        Free the slot so the next operation can probe; a no-op once success or failure was recorded.
+        """
+        self._trial_in_flight = False
+
     def record_success(self) -> None:
         self._failures = 0
         self._opened_at = None

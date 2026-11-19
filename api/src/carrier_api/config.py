@@ -53,5 +53,6 @@ class Settings(BaseSettings):
             self.fmcsa_web_key.get_secret_value(),
             self.happyrobot_api_key.get_secret_value(),
             self.otp_secret.get_secret_value(),
+            self.socrata_app_token,
         ]
         return secrets + list(self.workflow_api_keys) + list(self.admin_api_keys)

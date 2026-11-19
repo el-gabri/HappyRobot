@@ -157,6 +157,10 @@ class OtpService:
             return VerifyResult(False, 0, True, False)
         return VerifyResult(False, self._limits.max_attempts_per_call - call.wrong, False, False)
 
+    def attempts_left(self, call_id: str) -> int:
+        call = self._calls.get(call_id)
+        return self._limits.max_attempts_per_call - (call.wrong if call else 0)
+
     def reset(self, call_id: str) -> None:
         """MC changed mid-call: drop the challenge. Sends, wrong attempts and a lock are per call, so they stay."""
         call = self._calls.get(call_id)

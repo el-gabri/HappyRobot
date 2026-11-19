@@ -168,6 +168,19 @@ async def test_rate_unparseable_amount_is_validation(fake_tms):
     assert body["error"]["say_hint"] == "Sorry, what rate was that?"
 
 
+async def test_rate_absurd_amount_is_validation_not_a_crash(fake_tms):
+    app, _, _ = await searched(fake_tms)
+    body = await rate(app, "LD09001", "counter", "1e30")
+    assert body["error"]["code"] == "VALIDATION"
+
+
+async def test_accept_with_a_higher_rate_is_negotiated_as_a_counter(fake_tms):
+    app, deps, _ = await searched(fake_tms)
+    body = await rate(app, "LD09001", "accept", 2600)
+    assert (body["decision"], body["rate"], body["round"]) == ("counter", 2270, 1)
+    assert state_of(deps).status == CallStatus.OTP_VERIFIED
+
+
 async def test_duplicate_counter_within_window_consumes_one_round(fake_tms):
     app, deps, _ = await searched(fake_tms)
     first = await rate(app, "LD09001", "counter", 2600)

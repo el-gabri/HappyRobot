@@ -266,6 +266,48 @@ async def test_otp_expired_code():
     assert body["say_hint"] == "That code expired. I can send you a new one."
 
 
+class BrokenVerifier:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def verify(self, mc: str):
+        self.calls += 1
+        raise RuntimeError("unexpected")
+
+    def cache_entries(self) -> int:
+        return 0
+
+
+async def test_unexpected_error_is_a_say_hint_not_a_500():
+    verifier = BrokenVerifier()
+    app, _, _ = make_test_app(verifier=verifier)
+    r = await post(app, f"{BASE}/verify-carrier", {"mc_number": "765432"})
+    assert r.status_code == 200
+    assert r.json()["error"]["code"] == "INTERNAL"
+    assert r.json()["error"]["say_hint"] == SAY_HINTS[ErrorCode.INTERNAL]
+    await post(app, f"{BASE}/verify-carrier", {"mc_number": "765432"})
+    assert verifier.calls == 2  # an internal error is never replayed
+
+
+async def test_otp_verify_after_verified_never_counts_attempts():
+    app, deps, fakes = await otp_sent_app()
+    await post(app, f"{BASE}/otp/verify", {"code": fakes.sender.last_code})
+    for code in ("000001", "000002", "000003"):
+        body = (await post(app, f"{BASE}/otp/verify", {"code": code})).json()
+        assert (body["verified"], body["locked"]) == (True, False)
+    state = state_of(deps)
+    assert state.otp_status == "verified" and state.outcome is None
+
+
+async def test_otp_verified_update_carries_the_mc():
+    # The verified state must never be rebuilt next to a stale MC from a lagging queued write.
+    app, _, fakes = await otp_sent_app()
+    await post(app, f"{BASE}/otp/verify", {"code": fakes.sender.last_code})
+    updates = [op[2][1] for op in fakes.writer.critical if op[:2] == ("update", "calls")]
+    assert updates[-1]["otp_status"] == "verified"
+    assert updates[-1]["mc_number"] == "765432"
+
+
 async def test_classifier_cannot_set_an_outcome_only_the_api_decides():
     app, deps, _ = make_test_app()
     await post(app, f"{BASE}/complete", {"summary": "s", "classified_outcome": "booked_handed_off"})

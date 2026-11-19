@@ -34,6 +34,17 @@ def test_half_open_success_closes():
     assert breaker.allow() is True
 
 
+def test_abandoned_half_open_trial_frees_its_slot():
+    clock = FakeClock()
+    circuit = CircuitBreaker(clock, failure_threshold=1, open_seconds=20.0)
+    circuit.record_failure()
+    clock.advance(21)
+    assert circuit.allow() is True
+    assert circuit.allow() is False
+    circuit.release_trial()  # the probe was cancelled before it could record anything
+    assert circuit.allow() is True
+
+
 def test_circuit_success_resets_failure_count():
     breaker = CircuitBreaker(FakeClock())
     for _ in range(5):

@@ -52,7 +52,7 @@ class TwinPolicyRepo:
             )
             row = rows[0]
             policy = Policy.from_values(row["round1_pct"], row["round2_pct"], row["round3_pct"], row["round_to"])
-        except (TwinError, IndexError, KeyError, ValueError, TypeError) as exc:
+        except Exception as exc:  # any unreadable policy row falls back to the default (spec §11)
             log.warning("using default negotiation policy: %s", exc)
             policy = Policy()
         self._cached = (policy, now)

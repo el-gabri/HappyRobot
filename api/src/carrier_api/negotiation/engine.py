@@ -102,7 +102,9 @@ def evaluate(
         return _agree(state, load, load.agreed_rate)
 
     if response == "accept":
-        return _agree(state, load, load.current_offer)
+        if ask is None or ask <= load.current_offer:
+            return _agree(state, load, load.current_offer if ask is None else ask)
+        response = "counter"  # "I'll take it at <a higher number>" is a counter, not an acceptance
 
     if response == "decline":
         if load.status == "final_offer" or state.rounds_used >= MAX_ROUNDS:

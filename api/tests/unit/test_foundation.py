@@ -129,6 +129,30 @@ def test_redacting_filter_masks_secrets(caplog, restore_record_factory):
     assert "hr-secret" not in caplog.text
 
 
+def test_redaction_covers_tracebacks(caplog, restore_record_factory):
+    configure_logging(make_settings(tms_token="hr-secret"))
+    with caplog.at_level(logging.INFO):
+        try:
+            raise RuntimeError("connect failed for token=hr-secret")
+        except RuntimeError:
+            logging.getLogger("carrier_api.test").exception("TMS call failed")
+    assert "hr-secret" not in caplog.text
+    assert "[REDACTED]" in caplog.text
+
+
+def test_redaction_never_raises_on_a_malformed_log_call(restore_record_factory):
+    # The record factory runs inside the caller's logging line, so it must not raise;
+    # the bad format is left for the handler to report (stdlib handlers print it and carry on).
+    configure_logging(make_settings())
+    factory = logging.getLogRecordFactory()
+    record = factory("carrier_api.test", logging.WARNING, __file__, 1, "%d rounds", ("three",), None)
+    assert record.msg == "%d rounds"
+
+
+def test_socrata_token_is_redacted():
+    assert "socrata-token" in make_settings(socrata_app_token="socrata-token").secret_values()
+
+
 def test_fake_clock_advances():
     start = datetime(2026, 11, 18, 15, 0, tzinfo=UTC)
     c = FakeClock()

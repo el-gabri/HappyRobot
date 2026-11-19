@@ -10,6 +10,9 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 _MC_PREFIX = re.compile(r"^\s*(?:m\.?\s*c\.?|#)\s*", re.IGNORECASE)
 _MC_SEPARATORS = re.compile(r"[\s\-.]")
+# No load pays a million dollars: anything above is a mishearing, and must not reach Decimal
+# quantize (which raises on huge exponents) or Twin's int4 columns.
+MAX_AMOUNT = Decimal(1_000_000)
 _PROTOCOL_CHARS = re.compile(r"[|\r\n]")
 _WHITESPACE = re.compile(r"\s+")
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -64,7 +67,7 @@ def parse_money(raw: str | int | float) -> int:
         value = Decimal(text)
     except InvalidOperation as exc:
         raise ValueError(f"invalid amount: {raw!r}") from exc
-    if not value.is_finite():
+    if not value.is_finite() or value > MAX_AMOUNT:
         raise ValueError(f"invalid amount: {raw!r}")
     dollars = int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
     if dollars <= 0:

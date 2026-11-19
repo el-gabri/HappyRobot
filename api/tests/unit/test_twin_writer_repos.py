@@ -56,6 +56,36 @@ async def run_until_drained(writer: TwinWriter) -> None:
         task.cancel()
 
 
+async def test_critical_write_waits_behind_queued_writes():
+    # A call's queued INSERT (or an older update) must land before its critical update.
+    client = FakeTwinClient()
+    writer = TwinWriter(client, FakeClock(), backoff_s=(0.01,))
+    writer.enqueue_insert("calls", {"call_id": "r1", "status": "NEW"})
+    task = asyncio.create_task(writer.run())
+    try:
+        ok = await writer.write_now("update", "calls", pk={"call_id": "r1"}, updates={"status": "AGREED"})
+    finally:
+        task.cancel()
+    assert ok is True
+    assert [(op[0], op[1]) for op in client.ops] == [("insert", "calls"), ("update", "calls")]
+
+
+async def test_critical_write_that_times_out_keeps_its_place_in_the_queue():
+    client = FakeTwinClient(delay=0.2)
+    writer = TwinWriter(client, FakeClock(), backoff_s=(0.01,))
+    writer.enqueue_insert("calls", {"call_id": "r1", "status": "NEW"})
+    task = asyncio.create_task(writer.run())
+    try:
+        ok = await writer.write_now(
+            "update", "calls", pk={"call_id": "r1"}, updates={"status": "AGREED"}, timeout_s=0.05
+        )
+        assert ok is False
+        assert await writer.drain(2.0)
+    finally:
+        task.cancel()
+    assert [(op[0], op[1]) for op in client.ops] == [("insert", "calls"), ("update", "calls")]
+
+
 async def test_writer_preserves_order_and_retries_head():
     client = FakeTwinClient(failures=[500, 500])
     writer = TwinWriter(client, FakeClock(), backoff_s=(0.0,))
@@ -152,6 +182,16 @@ async def test_policy_repo_defaults_on_error_or_missing_row():
     assert await TwinPolicyRepo(client, FakeClock()).get() == Policy()
     client.sql_error = None
     client.sql_rows = []
+    assert await TwinPolicyRepo(client, FakeClock()).get() == Policy()
+
+
+@pytest.mark.parametrize("row", [
+    {"round1_pct": "NaN", "round2_pct": 0.7, "round3_pct": 0.9, "round_to": 5},
+    {"round1_pct": [0.4], "round2_pct": 0.7, "round3_pct": 0.9, "round_to": 5},
+])
+async def test_policy_repo_defaults_on_unexpected_values(row):
+    client = FakeTwinClient()
+    client.sql_rows = [row]
     assert await TwinPolicyRepo(client, FakeClock()).get() == Policy()
 
 

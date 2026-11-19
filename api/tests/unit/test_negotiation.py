@@ -35,6 +35,25 @@ def test_accept_pitch():
     assert d.say_hint == "Great, we're agreed at $3,477."
 
 
+def test_accept_with_a_higher_rate_is_a_counter():
+    # "I'll take it at 4,200" must not lock the carrier in at our number.
+    d = run(NegotiationState(), "accept", 4200)
+    assert (d.decision, d.rate, d.round) == ("counter", 3715, 1)
+
+
+def test_accept_with_a_lower_rate_agrees_at_that_rate():
+    d = run(NegotiationState(), "accept", 3400)
+    assert (d.decision, d.rate) == ("agreed", 3400)
+
+
+def test_accept_restating_the_final_offer_agrees():
+    state = NegotiationState()
+    for ask in (4200, 4150, 4100):
+        run(state, "counter", ask)
+    d = run(state, "accept", 4010)
+    assert (d.decision, d.rate) == ("agreed", 4010)
+
+
 def test_ask_below_offer_is_accepted_as_asked():
     d = run(NegotiationState(), "counter", 3400)
     assert (d.decision, d.rate, d.round) == ("agreed", 3400, 1)
