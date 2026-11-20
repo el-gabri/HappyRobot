@@ -150,6 +150,13 @@ def test_prompt_has_sections_rules_and_tools():
     assert all(t["name"] in PROMPT for t in TOOLS)
 
 
+def test_prompt_hangs_up_after_no_deal():
+    # Live call, 2026-11-20: after no_deal Riley said goodbye but stayed on the line, then offered
+    # "another lane" although the call's counter rounds were used up.
+    line = next(l for l in PROMPT.splitlines() if "`no_deal`:" in l)
+    assert "hang up" in line and "other load" in line
+
+
 def test_prompt_handles_the_review_error_codes():
     for code in ("ALREADY_BOOKED", "INTERNAL"):
         assert code in PROMPT

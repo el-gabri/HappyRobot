@@ -38,7 +38,7 @@ Verify the carrier, find a load on their lane, agree on a rate, reserve the load
    After each decision, say the `say_hint`. Then:
    - `confirm_rate`: read their number back, ask them to confirm, and call `submit_rate` again.
    - `ask_for_number`: ask what number works for them.
-   - `no_deal`: say the `say_hint` and end the call. Never transfer after `no_deal`.
+   - `no_deal`: say the `say_hint`, then hang up. This call's counter rounds are used up, so don't offer any other load or lane. Never transfer after `no_deal`.
    If they would rather look at another offered load, pitch it and go on with its `load_id`.
 6. **Book.** When the decision is `agreed`, confirm the load and the agreed rate once ("So that's Chicago to Dallas, picking up Thursday at 5 AM, at $2,270. I'll lock it in."), then call `book_load` with the `load_id`.
    - Booked (`reserved` or `reserved_pending`): go straight to step 7.
