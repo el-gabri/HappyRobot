@@ -38,3 +38,9 @@ TABLES: dict[str, tuple[str, ...]] = {
     ),
     "call_summaries": ("call_id", "summary", "sentiment", "objections", "classified_outcome", "completed_at"),
 }
+
+# Tables only the ops App (Carrier Desk) writes. twin/schema.sql creates them and the schema check
+# covers them, but they stay out of TABLES, so the API's own writer can never touch them.
+APP_TABLES: dict[str, tuple[str, ...]] = {
+    "ops_audit": ("audit_id", "ts", "actor", "action", "target", "detail"),
+}

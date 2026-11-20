@@ -22,8 +22,10 @@ export async function POST(request: NextRequest) {
     if (typeof enabled !== "boolean") throw new BadRequest("enabled must be true or false");
     const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, REASON_MAX) : "";
     if (enabled && !reason) throw new BadRequest("switching maintenance on needs a reason");
-    const health = await setMaintenance(enabled, reason);
+    // The audit row goes in first: the switch has no Twin row of its own, so if a later step fails,
+    // who asked for it is still on record (and if Twin is down, nothing is switched).
     await audit(user.email, enabled ? "tms.maintenance_on" : "tms.maintenance_off", "tms", enabled ? { reason } : {});
+    const health = await setMaintenance(enabled, reason);
     return NextResponse.json(tmsState(health));
   });
 }

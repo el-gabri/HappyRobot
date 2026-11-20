@@ -30,8 +30,15 @@ def test_split_keeps_double_dashes_inside_quotes():
     assert split_statements("insert into t values ('a--b');") == ["insert into t values ('a--b')"]
 
 
-def test_schema_file_splits_into_eleven_statements():
-    assert len(split_statements(SCHEMA.read_text())) == 11  # 10 tables + policy seed
+def test_schema_file_splits_into_twelve_statements():
+    assert len(split_statements(SCHEMA.read_text())) == 12  # 10 API tables + the App's ops_audit + policy seed
+
+
+def test_schema_check_covers_the_app_tables():
+    from carrier_api.twin.apply import EXPECTED_TABLES
+
+    assert "ops_audit" in EXPECTED_TABLES
+    assert "calls" in EXPECTED_TABLES
 
 
 async def test_apply_posts_each_statement_in_order(respx_mock, client):

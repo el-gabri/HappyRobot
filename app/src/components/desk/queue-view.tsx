@@ -16,11 +16,12 @@ import type { HandoffRow } from "@/lib/desk/types";
 
 type Action = "accept" | "confirm" | "release";
 
-async function send(id: string, action: Action, reason?: string): Promise<string | null> {
+/** `from` is the status the card shows: if Twin has moved on since, the route answers 409 and changes nothing. */
+async function send(id: string, action: Action, from: HandoffRow["status"], reason?: string): Promise<string | null> {
   const response = await fetch(`/api/queue/${id}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ action, reason }),
+    body: JSON.stringify({ action, reason, from }),
   });
   if (response.ok) return null;
   const body = (await response.json().catch(() => ({}))) as { error?: string };
@@ -34,7 +35,7 @@ function HandoffCard({ handoff, onDone }: { handoff: HandoffRow; onDone: () => v
 
   async function run(action: Action) {
     setBusy(true);
-    const error = await send(handoff.handoff_id, action, action === "release" ? reason : undefined);
+    const error = await send(handoff.handoff_id, action, handoff.status, action === "release" ? reason : undefined);
     setBusy(false);
     if (error) {
       toast.error(error);

@@ -90,11 +90,11 @@ describe("POST /api/carriers/[mc]", () => {
     );
   });
 
-  it("sets a verified contact, marking its source as ops", async () => {
+  it("sets the verified contact as a pair: a field left empty is cleared, never kept from the census", async () => {
     const sent = twin();
     expect((await post("133655", { action: "set_contact", email: "dispatch@carrier.example" })).status).toBe(200);
     expect(writes(sent)[0]).toBe(
-      "update carriers set contact_email = 'dispatch@carrier.example', contact_source = 'ops_verified'," +
+      "update carriers set contact_email = 'dispatch@carrier.example', contact_phone = null, contact_source = 'ops_verified'," +
         " updated_by = 'ops@example.com', updated_at = '2026-11-20T15:00:00.000Z'" +
         " where mc_number = '133655' returning 1 as updated"
     );
@@ -108,6 +108,35 @@ describe("POST /api/carriers/[mc]", () => {
     expect((await post("133655", { action: "set_contact", phone: "312-555-0123" })).status).toBe(400);
     expect((await post("133655", { action: "set_contact" })).status).toBe(400);
     expect(writes(sent)).toEqual([]);
+  });
+
+  it("creates the row to block an MC that hasn't called yet", async () => {
+    const sent = twin([], 0);
+    expect((await post("999999", { action: "block", reason: "fraud alert" })).status).toBe(200);
+    const [update, insert, audit] = writes(sent);
+    expect(update).toContain("where mc_number = '999999'");
+    expect(insert).toBe(
+      "insert into carriers (mc_number, status, block_reason, updated_by, updated_at)" +
+        " values ('999999', 'blocked', 'fraud alert', 'ops@example.com', '2026-11-20T15:00:00.000Z')"
+    );
+    expect(audit).toContain("'carrier.block', '999999'");
+    expect(audit).toContain('"created":true');
+  });
+
+  it("creates the row to set the verified contact of an MC that hasn't called yet", async () => {
+    const sent = twin([], 0);
+    expect((await post("999999", { action: "set_contact", phone: "+13125550123" })).status).toBe(200);
+    expect(writes(sent)[1]).toBe(
+      "insert into carriers (mc_number, contact_phone, contact_source, updated_by, updated_at)" +
+        " values ('999999', '+13125550123', 'ops_verified', 'ops@example.com', '2026-11-20T15:00:00.000Z')"
+    );
+  });
+
+  it("keys a new row the way the API looks MCs up: leading zeros dropped", async () => {
+    const sent = twin([], 0);
+    expect((await post("0999999", { action: "block", reason: "fraud alert" })).status).toBe(200);
+    expect(writes(sent)[1]).toContain("values ('999999', 'blocked'");
+    expect((await post("000", { action: "block", reason: "x" })).status).toBe(400);
   });
 
   it("answers 404 for a carrier that isn't on record", async () => {

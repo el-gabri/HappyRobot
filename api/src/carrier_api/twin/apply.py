@@ -15,9 +15,11 @@ import httpx
 
 from carrier_api.config import Settings
 from carrier_api.twin.client import TwinClient, TwinError
-from carrier_api.twin.columns import TABLES
+from carrier_api.twin.columns import APP_TABLES, TABLES
 
 SCHEMA_PATH = Path(__file__).resolve().parents[4] / "twin" / "schema.sql"
+# Every table twin/schema.sql creates: the API's own and the ops App's.
+EXPECTED_TABLES = (*TABLES, *APP_TABLES)
 _TABLES_SQL = "select table_name from information_schema.tables where table_schema = current_schema()"
 
 
@@ -81,7 +83,7 @@ async def _run(environment: str, check_only: bool, schema: Path) -> int:
             if not check_only:
                 count = await apply_schema(client, schema.read_text())
                 print(f"{environment}: applied {count} statements")
-            missing = await missing_tables(client, TABLES)
+            missing = await missing_tables(client, EXPECTED_TABLES)
         except TwinError as exc:
             print(f"{environment}: Twin refused the request (HTTP {exc.status})")
             return 2

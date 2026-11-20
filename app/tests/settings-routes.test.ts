@@ -190,6 +190,15 @@ describe("TMS maintenance", () => {
     expect(new Headers(call?.init.headers).get("authorization")).toBe("Bearer admin-key");
     expect(JSON.parse(String(call?.init.body))).toEqual({ enabled: true, reason: "TMS vendor upgrade" });
     expect(twinWrites(sent)[0]).toContain("'ops@example.com', 'tms.maintenance_on', 'tms'");
+    // The audit row goes in first, so who switched it is on record even if a later step fails.
+    const auditAt = sent.findIndex((request) => request.url.startsWith(PLATFORM) && sqlOf(request).includes("ops_audit"));
+    expect(auditAt).toBeLessThan(sent.indexOf(call!));
+  });
+
+  it("doesn't switch maintenance when the audit row can't be written", async () => {
+    const sent = stubFetchBy((url) => (url.startsWith(PLATFORM) ? { status: 503, body: { error: "down" } } : { status: 200, body: HEALTH }));
+    expect((await post({ enabled: true, reason: "TMS vendor upgrade" })).status).toBe(503);
+    expect(sent.some((request) => request.url.startsWith(API))).toBe(false);
   });
 
   it("needs a reason to switch it on, but not to switch it off", async () => {

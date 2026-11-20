@@ -42,6 +42,16 @@ export function CarriersView() {
             <TableRow>
               <TableCell colSpan={5} className="text-center text-muted-foreground">
                 No carriers match.
+                {/^\d{1,8}$/.test(q.trim()) && (
+                  <>
+                    {" "}
+                    MC {q.trim()} hasn&apos;t called yet:{" "}
+                    <Link className="underline underline-offset-4" href={`/carriers/${q.trim()}`}>
+                      open it
+                    </Link>{" "}
+                    to block it or set its verified contact before its first call.
+                  </>
+                )}
               </TableCell>
             </TableRow>
           )}

@@ -146,7 +146,10 @@ function PolicyCard() {
         <div className="rounded-xl border bg-muted/40 p-3 text-xs text-muted-foreground">
           <p className="font-medium text-foreground">Fixed in the API&apos;s code, whatever is set here</p>
           <ul className="mt-1 list-disc space-y-1 pl-4">
-            <li>At most 3 counter rounds per load. Riley never offers above the ceiling and never says what it is.</li>
+            <li>
+              At most 3 counter rounds per call, across every load discussed. Riley never offers above the ceiling and
+              never says what it is.
+            </li>
             <li>
               Each load&apos;s targets move by a small secret offset (up to 8 points, less when rounds are close
               together). It&apos;s the same on every call about that load, so carriers can&apos;t work the ceiling out

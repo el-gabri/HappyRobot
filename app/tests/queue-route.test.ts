@@ -67,45 +67,49 @@ afterEach(() => {
 describe("POST /api/queue/[id]", () => {
   it("refuses a release without a reason, writing nothing", async () => {
     const sent = twin(handoff({}));
-    const response = await post({ action: "release" });
+    const response = await post({ action: "release", from: "waiting" });
     expect(response.status).toBe(400);
     expect(writes(sent)).toEqual([]);
   });
 
   it("answers 409 and writes nothing when the move doesn't apply anymore", async () => {
     const sent = twin(handoff({ status: "completed" }));
-    const response = await post({ action: "confirm" });
+    const response = await post({ action: "confirm", from: "completed" });
     expect(response.status).toBe(409);
     expect(writes(sent)).toEqual([]);
   });
 
   it("answers 409 when someone else changed the handoff first", async () => {
     const sent = twin(handoff({ status: "accepted" }), 0);
-    const response = await post({ action: "confirm" });
+    const response = await post({ action: "confirm", from: "accepted" });
     expect(response.status).toBe(409);
-    expect(writes(sent)).toHaveLength(1); // only the conditional update, which matched nothing
+    // The booking stamp (it only fills an empty confirmed_by) and the conditional update, which matched nothing.
+    expect(writes(sent)).toHaveLength(2);
+    expect(writes(sent).some((sql) => sql.includes("ops_audit") || sql.includes("call_events"))).toBe(false);
   });
 
   it("accepting assigns the signed-in rep", async () => {
     const sent = twin(handoff({ status: "waiting" }));
-    expect((await post({ action: "accept" })).status).toBe(200);
+    expect((await post({ action: "accept", from: "waiting" })).status).toBe(200);
     expect(writes(sent)[0]).toBe(
       "update handoffs set status = 'accepted', accepted_at = '2026-11-20T15:00:00.000Z', rep_name = 'Rae Rep'" +
         ` where handoff_id = '${HANDOFF_ID}' and status = 'waiting' returning 1 as updated`
     );
   });
 
-  it("confirming a booking completes the handoff, confirms the booking, and records who did it", async () => {
+  it("confirming a booking stamps the booking first, then completes the handoff with who did it", async () => {
     const sent = twin(handoff({ status: "accepted", rep_name: "Rae Rep" }));
-    expect((await post({ action: "confirm" })).status).toBe(200);
-    const [update, booking, timeline, audit] = writes(sent);
-    expect(update).toBe(
-      "update handoffs set status = 'completed', completed_at = '2026-11-20T15:00:00.000Z'" +
-        ` where handoff_id = '${HANDOFF_ID}' and status = 'accepted' returning 1 as updated`
-    );
+    expect((await post({ action: "confirm", from: "accepted" })).status).toBe(200);
+    const [booking, update, timeline, audit] = writes(sent);
+    // Stamped before the handoff closes, so a confirm that fails halfway can simply be retried.
     expect(booking).toBe(
       "update bookings set confirmed_at = '2026-11-20T15:00:00.000Z', confirmed_by = 'rep@example.com'" +
-        " where booking_ref = 'NT9L07Y0YI5ONG93' returning 1 as updated"
+        " where booking_ref = 'NT9L07Y0YI5ONG93' and confirmed_at is null returning 1 as updated"
+    );
+    expect(update).toBe(
+      "update handoffs set status = 'completed', completed_at = '2026-11-20T15:00:00.000Z'," +
+        " notes = 'Confirmed by rep@example.com'" +
+        ` where handoff_id = '${HANDOFF_ID}' and status = 'accepted' returning 1 as updated`
     );
     expect(timeline).toContain("'run-1', '2026-11-20T15:00:00.000Z', 'handoff_confirmed', 'ops'");
     expect(timeline).toContain('"by":"rep@example.com"');
@@ -114,9 +118,9 @@ describe("POST /api/queue/[id]", () => {
 
   it("releasing records the reason on the handoff", async () => {
     const sent = twin(handoff({ status: "accepted", notes: "Carrier asked for a morning slot" }));
-    expect((await post({ action: "release", reason: "Load covered by phone" })).status).toBe(200);
+    expect((await post({ action: "release", reason: "Load covered by phone", from: "accepted" })).status).toBe(200);
     expect(writes(sent)[0]).toContain(
-      "notes = 'Carrier asked for a morning slot · Released: Load covered by phone'"
+      "notes = 'Carrier asked for a morning slot · Released by rep@example.com: Load covered by phone'"
     );
   });
 
@@ -130,7 +134,22 @@ describe("POST /api/queue/[id]", () => {
 
   it("answers 404 for a handoff that doesn't exist", async () => {
     twin(null);
-    expect((await post({ action: "accept" })).status).toBe(404);
+    expect((await post({ action: "accept", from: "waiting" })).status).toBe(404);
+  });
+
+  it("answers 409, writing nothing, when the page showed an older status than Twin has", async () => {
+    // Rep A accepted it; rep B's page, up to 7 s old, still shows "waiting" and B clicks Release.
+    const sent = twin(handoff({ status: "accepted", rep_name: "Ana A" }));
+    const response = await post({ action: "release", reason: "dupe", from: "waiting" });
+    expect(response.status).toBe(409);
+    expect(writes(sent)).toEqual([]);
+  });
+
+  it("needs the status the page showed", async () => {
+    const sent = twin(handoff({}));
+    expect((await post({ action: "accept" })).status).toBe(400);
+    expect((await post({ action: "accept", from: "maybe" })).status).toBe(400);
+    expect(sent).toHaveLength(0);
   });
 });
 
@@ -163,5 +182,24 @@ describe("GET /api/queue", () => {
     });
     const body = await (await listQueue(new NextRequest("http://localhost/api/queue"))).json();
     expect(body.handoffs.map((row: HandoffRow) => row.handoff_id)).toEqual(["bk", "cb"]);
+  });
+
+  it("looks at every open handoff before filtering by environment, so old ones can't crowd out a new one", async () => {
+    // 500 old development handoffs must not push a new production one out of the list.
+    stubFetchBy((_, init) => {
+      const sql = JSON.parse(String(init.body)).sql as string;
+      if (sql.includes("from handoffs")) {
+        const rows = sql.includes("offset 500")
+          ? [handoff({ handoff_id: "prod", call_id: "run-p", created_at: "2026-11-20T12:00:00.000Z" })]
+          : Array.from({ length: 500 }, (_, i) => handoff({ handoff_id: `dev${i}`, call_id: "run-d" }));
+        return { status: 200, body: { rows } };
+      }
+      return {
+        status: 200,
+        body: { rows: [{ call_id: "run-d", environment: "development" }, { call_id: "run-p", environment: "production" }] },
+      };
+    });
+    const body = await (await listQueue(new NextRequest("http://localhost/api/queue"))).json();
+    expect(body.handoffs.map((row: HandoffRow) => row.handoff_id)).toEqual(["prod"]);
   });
 });

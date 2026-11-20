@@ -8,7 +8,7 @@ import pytest
 
 from carrier_api.negotiation.policy import Policy
 from carrier_api.twin.client import TwinError
-from carrier_api.twin.columns import TABLES
+from carrier_api.twin.columns import APP_TABLES, TABLES
 from carrier_api.twin.repos import TwinCarrierRepo, TwinLedgerRepo, TwinPolicyRepo
 from carrier_api.twin.writer import TwinWriter
 from tests.fakes import FakeClock
@@ -212,5 +212,5 @@ def test_schema_sql_matches_columns_registry():
             if token.lower() not in {"primary", "constraint", "unique"}:
                 columns.append(token)
         tables[name] = tuple(columns)
-    assert tables == TABLES
+    assert tables == {**TABLES, **APP_TABLES}
     assert "insert into negotiation_policy" in text

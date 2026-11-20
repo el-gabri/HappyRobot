@@ -53,11 +53,78 @@ export function CarrierProfileView({ mc }: { mc: string }) {
     void mutate();
   }
 
+  // Block / unblock and the verified contact; also offered for an MC that hasn't called yet.
+  const controls = (blocked: boolean) => (
+    <>
+      <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+        {blocked ? (
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => act({ action: "unblock" }, "Unblocked.")}>
+            Unblock
+          </Button>
+        ) : (
+          <>
+            <Input
+              className="h-7 w-64"
+              placeholder="Reason to block (required)"
+              value={reason}
+              maxLength={200}
+              onChange={(event) => setReason(event.target.value)}
+            />
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={busy || !reason.trim()}
+              onClick={() => act({ action: "block", reason }, "Blocked: the next call from this MC is refused.")}
+            >
+              Block
+            </Button>
+          </>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input className="h-7 w-60" placeholder="Verified email" value={email} onChange={(event) => setEmail(event.target.value)} />
+        <Input className="h-7 w-44" placeholder="Phone, e.g. +13125550123" value={phone} onChange={(event) => setPhone(event.target.value)} />
+        <Button
+          size="sm"
+          disabled={busy || (!email.trim() && !phone.trim())}
+          onClick={() =>
+            act(
+              { action: "set_contact", ...(email.trim() ? { email: email.trim() } : {}), ...(phone.trim() ? { phone: phone.trim() } : {}) },
+              "Verified contact saved. Codes for this MC now go only to it."
+            )
+          }
+        >
+          Set verified contact
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Setting a verified contact replaces it whole: a field left empty is cleared, and codes go only to what you set.
+      </p>
+    </>
+  );
+
   if (error instanceof FetchError && error.status === 404) {
-    return <p className="text-sm text-muted-foreground">MC {mc} isn&apos;t in the carrier table.</p>;
+    return (
+      <div className="flex flex-col gap-6">
+        <Link href="/carriers" className="text-sm text-muted-foreground underline-offset-4 hover:underline">
+          ← All carriers
+        </Link>
+        <Card>
+          <CardHeader>
+            <CardTitle>MC {mc}</CardTitle>
+            <CardDescription>
+              This MC hasn&apos;t called yet, so it isn&apos;t in the carrier table. You can still block it or set its
+              verified contact: its first call follows them, and the API fills in the FMCSA details then.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 text-sm">{controls(false)}</CardContent>
+        </Card>
+      </div>
+    );
   }
   const carrier = data?.carrier;
   const snapshot = carrier?.fmcsa_snapshot ?? {};
+  const snapshotName = typeof snapshot.legalName === "string" ? snapshot.legalName : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -69,7 +136,7 @@ export function CarrierProfileView({ mc }: { mc: string }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex flex-wrap items-center gap-2">
-              {carrier.legal_name ?? "Unknown"} {statusBadge(carrier.status)}
+              {carrier.legal_name ?? snapshotName ?? "Not verified yet"} {statusBadge(carrier.status)}
             </CardTitle>
             <CardDescription>
               MC {carrier.mc_number} · DOT {carrier.dot_number ?? "—"} · last change {chicagoTime(carrier.updated_at)}
@@ -101,47 +168,7 @@ export function CarrierProfileView({ mc }: { mc: string }) {
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-t pt-4">
-              {carrier.status === "blocked" ? (
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => act({ action: "unblock" }, "Unblocked.")}>
-                  Unblock
-                </Button>
-              ) : (
-                <>
-                  <Input
-                    className="h-7 w-64"
-                    placeholder="Reason to block (required)"
-                    value={reason}
-                    maxLength={200}
-                    onChange={(event) => setReason(event.target.value)}
-                  />
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    disabled={busy || !reason.trim()}
-                    onClick={() => act({ action: "block", reason }, "Blocked: the next call from this MC is refused.")}
-                  >
-                    Block
-                  </Button>
-                </>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Input className="h-7 w-60" placeholder="Verified email" value={email} onChange={(event) => setEmail(event.target.value)} />
-              <Input className="h-7 w-44" placeholder="Phone, e.g. +13125550123" value={phone} onChange={(event) => setPhone(event.target.value)} />
-              <Button
-                size="sm"
-                disabled={busy || (!email.trim() && !phone.trim())}
-                onClick={() =>
-                  act(
-                    { action: "set_contact", ...(email.trim() ? { email: email.trim() } : {}), ...(phone.trim() ? { phone: phone.trim() } : {}) },
-                    "Verified contact saved. Codes for this MC now go there."
-                  )
-                }
-              >
-                Set verified contact
-              </Button>
-            </div>
+            {controls(carrier.status === "blocked")}
           </CardContent>
         </Card>
       )}
