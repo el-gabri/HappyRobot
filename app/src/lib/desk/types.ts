@@ -141,6 +141,9 @@ export type TmsHealthRow = {
   board_age_s: number | null;
 };
 
+/** The TMS as the Carrier Sales API sees it (from its admin health), as the pages show it. */
+export type TmsState = { circuit: string; maintenance: string | null; boardSize: number; boardAgeS: number | null };
+
 export type PolicyRow = {
   policy_id: string;
   round1_pct: number;

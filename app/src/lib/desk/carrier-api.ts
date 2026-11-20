@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { TmsState } from "@/lib/desk/types";
+
 // The Carrier Sales API's admin routes, called with the app's own admin key (CARRIER_ADMIN_KEY).
 
 export class CarrierApiUnavailable extends Error {}
@@ -46,4 +48,26 @@ async function call(path: string, init: RequestInit = {}): Promise<unknown> {
 /** TMS circuit, maintenance flag and board freshness, as the API sees them now. */
 export async function getHealth(): Promise<ApiHealth> {
   return (await call("/v1/admin/health")) as ApiHealth;
+}
+
+/**
+ * Switch TMS maintenance mode. While it's on, the API answers every load search and booking with
+ * "TMS unavailable" (callers get a callback). It answers with its health after the change.
+ */
+export async function setMaintenance(enabled: boolean, reason: string): Promise<ApiHealth> {
+  return (await call("/v1/admin/tms/maintenance", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ enabled, reason }),
+  })) as ApiHealth;
+}
+
+/** The part of the API's health the pages show. */
+export function tmsState(health: ApiHealth): TmsState {
+  return {
+    circuit: health.tms.circuit,
+    maintenance: health.tms.forced_reason,
+    boardSize: health.tms.board_size,
+    boardAgeS: health.tms.board_age_s,
+  };
 }

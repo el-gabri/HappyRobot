@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { getHealth } from "@/lib/desk/carrier-api";
+import { getHealth, tmsState } from "@/lib/desk/carrier-api";
 import { parseEnvs } from "@/lib/desk/envs";
 import { overview } from "@/lib/desk/kpis";
 import { guarded } from "@/lib/desk/route";
@@ -30,12 +30,7 @@ export async function GET(request: NextRequest) {
 
     // The API's own view of the TMS (circuit, maintenance). If the API is down, the tile stays empty.
     const api = await getHealth()
-      .then((apiHealth) => ({
-        circuit: apiHealth.tms.circuit,
-        maintenance: apiHealth.tms.forced_reason,
-        boardSize: apiHealth.tms.board_size,
-        boardAgeS: apiHealth.tms.board_age_s,
-      }))
+      .then(tmsState)
       .catch(() => null);
 
     return NextResponse.json({ ...overview(calls, health, now, envs), envs, api, generatedAt: now.toISOString() });
