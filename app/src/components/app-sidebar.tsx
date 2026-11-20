@@ -2,7 +2,23 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconLayoutDashboard } from "@tabler/icons-react";
+import {
+  IconInbox,
+  IconLayoutDashboard,
+  IconPhoneCall,
+  IconRoute,
+  IconSettings,
+  IconTruck,
+} from "@tabler/icons-react";
+
+const PAGES = [
+  { href: "/", label: "Overview", icon: IconLayoutDashboard },
+  { href: "/calls", label: "Calls", icon: IconPhoneCall },
+  { href: "/queue", label: "Senior Rep Queue", icon: IconInbox },
+  { href: "/carriers", label: "Carriers", icon: IconTruck },
+  { href: "/lanes", label: "Lanes", icon: IconRoute },
+  { href: "/settings", label: "Settings", icon: IconSettings },
+];
 
 import logo from "@/brand-assets/blacklogo.png";
 import icon from "@/brand-assets/blackicon.png";
@@ -49,16 +65,17 @@ export function AppSidebar() {
         <SidebarGroup className="pt-6">
           <SidebarGroupContent>
             <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  isActive={pathname === "/"}
-                  tooltip="HappyRobot Custom App"
-                  render={<Link href="/" />}
-                >
-                  <IconLayoutDashboard />
-                  <span>HappyRobot Custom App</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              {PAGES.map((page) => {
+                const active = page.href === "/" ? pathname === "/" : pathname.startsWith(page.href);
+                return (
+                  <SidebarMenuItem key={page.href}>
+                    <SidebarMenuButton isActive={active} tooltip={page.label} render={<Link href={page.href} />}>
+                      <page.icon />
+                      <span>{page.label}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
