@@ -15,7 +15,7 @@ It also holds a copy of the ops App, **Carrier Desk**, in [`app/`](app/). The Ap
 
 - Design: [`docs/superpowers/specs/2026-11-18-inbound-carrier-sales-design.md`](docs/superpowers/specs/2026-11-18-inbound-carrier-sales-design.md)
 - Build plans: [`docs/superpowers/plans/`](docs/superpowers/plans/)
-- Live: the API at `https://carrier-api-production-407540e8.up.railway.app`, and the voice agent's web calls (HappyRobot sign-in): production `https://platform.happyrobot.ai/deployments/vb0ad2bv5gz6`, development `https://platform.happyrobot.ai/deployments/development/vb0ad2bv5gz6`. Workflow ids and as-built notes: [`happyrobot/README.md`](happyrobot/README.md).
+- Live: the API at `https://carrier-api-production-407540e8.up.railway.app`, and the voice agent's web calls (HappyRobot sign-in): production `https://platform.happyrobot.ai/deployments/vb0ad2bv5gz6`, development `https://platform.happyrobot.ai/deployments/development/vb0ad2bv5gz6`. Workflow ids and as-built notes: [`happyrobot/README.md`](happyrobot/README.md). The ops App runs at `https://warm-quarry-zufim.happyrobot.dev` (HappyRobot sign-in).
 
 ## Architecture
 
@@ -133,7 +133,7 @@ This deploys to Railway (the default). It runs the Railway CLI through `npx` and
 
 ## Ops App "Carrier Desk"
 
-A HappyRobot App for the operations team, built on Next.js 16 (App Router). It's in the workspace under Apps → Carrier Desk, behind HappyRobot sign-in.
+A HappyRobot App for the operations team, built on Next.js 16 (App Router). It runs at `https://warm-quarry-zufim.happyrobot.dev` and in the workspace under Apps → Carrier Desk, behind HappyRobot sign-in.
 
 | Page | What ops do there |
 |---|---|
@@ -156,7 +156,7 @@ Pages refresh every 7 seconds and show production calls; a toggle adds developme
 | Pages | `app/src/app/`, `app/src/components/desk/` |
 | Tests (Vitest; Twin and the API are stubbed, so no keys are needed) | `app/tests/` |
 
-**Run it locally.** You need collaborator access to the managed repo (App ⋯ → GitHub Access), a clone of it, and the App's `.env.local` saved at the clone's root (App ⋯ → Develop locally → Download .env.local). Then, in the clone:
+**Run it locally.** You need collaborator access to the managed repo (App ⋯ → GitHub Access), a clone of it, and the App's `.env.local` saved at the clone's root (App ⋯ → Develop locally → Download .env.local). The download carries only the platform's own variables, so add the three from the table below to that file yourself. Then, in the clone:
 
 ```bash
 npm install

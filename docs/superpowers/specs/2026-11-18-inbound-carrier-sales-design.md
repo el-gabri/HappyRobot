@@ -510,8 +510,9 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
 
 **Code location.** The App lives in the HappyRobot-managed repo. A copy is mirrored into `app/` in our repo for reviewers.
 
-**As built (Plan 3, 2026-11-20).** Where the build settles what the design left open, or departs from it:
+**As built (Plan 3, 2026-11-20).** Live at `https://warm-quarry-zufim.happyrobot.dev` since 2026-11-20. Where the build settles what the design left open, or departs from it:
 - **Twin access.** The Twin API gateway fails to deploy in this workspace (tried twice on 2026-11-20). Server routes therefore call Twin's REST SQL endpoint (`POST /api/v2/twin/sql`), with an org API key that only the App uses (`TWIN_API_KEY`, server-side only). Every statement is built in `src/lib/desk/twin.ts`: tables come from an allowlist that leaves out `otp_challenges`, column names are checked, every value is a quoted literal, and row limits are capped. Moving to the gateway later changes only that file.
+- **Row limits.** Twin's REST API returns at most 500 rows per request. The Overview's calls and Lanes' events page through every row in their window, and an answer Twin cuts short is an error, never a partial count.
 - **Carrier Sales API.** The Overview's TMS tile and Settings call `/v1/admin/health` and `/v1/admin/tms/maintenance` with an admin key kept for the App alone (`CARRIER_ADMIN_KEY`).
 - **Sign-in and errors.** Pages send a signed-out user to HappyRobot sign-in, and every `/api` route answers 401. If Twin or the API can't be reached, a route answers 503 "data unavailable", and the page keeps its last data under a banner.
 - **Audit.** A new table, `ops_audit` (§13), gets one row per ops write: who, what, on which record. A new verified contact is stored masked there. Queue actions also go on the call's timeline as `call_events` with `actor = 'ops'`.

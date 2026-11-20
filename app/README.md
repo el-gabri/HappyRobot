@@ -15,7 +15,7 @@ Pages refresh every 7 seconds and show production calls; a toggle adds developme
 
 ## Local development
 
-Save the App's *Download .env.local* (App ⋯ → Develop locally) at the repo root, then:
+Save the App's *Download .env.local* (App ⋯ → Develop locally) at the repo root. The download carries only the platform's own variables, so add `TWIN_API_KEY`, `CARRIER_API_URL` and `CARRIER_ADMIN_KEY` (below) to that file yourself. Then:
 
 ```bash
 npm install
