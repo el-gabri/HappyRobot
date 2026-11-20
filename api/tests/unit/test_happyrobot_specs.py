@@ -131,9 +131,16 @@ def test_only_the_handoff_ends_the_call():
     assert [t["name"] for t in TOOLS if t["end_call"]] == ["transfer_to_senior_rep"]
 
 
-def test_tms_tools_have_the_hold_message():
-    for name in ("find_loads", "book_load"):
-        assert tool(name)["message"] == {"type": "fixed", "text": "One sec, pulling up the board."}
+def test_tms_tools_have_a_hold_message():
+    # Both TMS tools can take seconds, so each fills the silence with a fixed line that fits it.
+    assert tool("find_loads")["message"] == {"type": "fixed", "text": "One sec, pulling up the board."}
+    assert tool("book_load")["message"] == {"type": "fixed", "text": "One sec, locking that in."}
+
+
+def test_prompt_teaches_spoken_amounts():
+    # Live call, 2026-11-19: "4000 and 500" (meant $4,500) was sent as 4000.
+    assert "'4000 and 500'" in PROMPT and "4500" in PROMPT
+    assert "read it back" in PROMPT
 
 
 def test_prompt_has_sections_rules_and_tools():

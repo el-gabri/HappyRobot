@@ -89,7 +89,7 @@
       "parameters": [
         {"name": "load_id", "description": "The load_id that was agreed.", "required": true}
       ],
-      "message": {"type": "fixed", "text": "One sec, pulling up the board."},
+      "message": {"type": "fixed", "text": "One sec, locking that in."},
       "end_call": false,
       "exposed_fields": [
         "ok", "status", "booking_ref", "agreed_rate", "say_hint",
