@@ -1,44 +1,52 @@
-# custom-app-template-nextjs
+# Carrier Desk
 
-Minimal HappyRobot custom app template built with Next.js App Router.
+The operations App for HappyRobot Logistics' inbound carrier sales. It's a HappyRobot App built from the Next.js Full-Stack template (Next.js 16 App Router, React 19, Tailwind 4, shadcn/base-ui). The voice agent, the Carrier Sales API and the full design live in the project's main repository; this repo holds only the App.
 
-## Env vars
+## Pages
 
-```bash
-HR_PLATFORM_URL=https://preview.app.happyrobot.ai
-NEXT_PUBLIC_ORG_ID=org_123
-NEXT_PUBLIC_APP_SLUG=my-custom-app
-NEXT_PUBLIC_APP_NAME="My Custom App"
-NEXT_PUBLIC_APP_DESCRIPTION="A custom app for my HappyRobot workspace."
-NEXT_PUBLIC_TWIN_GATEWAY=https://twin.example.com
-# Optional: production or staging; defaults to staging on Vercel previews, production otherwise
-HR_TWIN_ENVIRONMENT=staging
-# Optional: other sites whose pages may POST to the app with the user's session
-ALLOWED_ORIGINS=https://portal.example.com,https://ops.example.com
-```
+- **Overview:** KPI tiles for today and the last 7 days (Chicago time), the funnel, calls by hour, the outcome mix and TMS health.
+- **Calls:** a filterable list. Each call opens on its timeline and AI summary.
+- **Senior Rep Queue:** accept, mark confirmed, or release (with a reason) the handoffs the voice agent creates.
+- **Carriers:** search, a profile, block or unblock, and set the verified contact that codes go to.
+- **Lanes:** searches the agent couldn't fill in the last 30 days.
+- **Settings:** the negotiation policy and the TMS maintenance switch.
+
+Pages refresh every 7 seconds and show production calls; a toggle adds development test calls.
 
 ## Local development
 
+Save the App's *Download .env.local* (App ⋯ → Develop locally) at the repo root, then:
+
 ```bash
 npm install
+npm test
 npm run dev
 ```
 
-The sandbox runtime writes both `.env` and `.env.local`, so this template works in the existing dev sandbox without extra setup.
+`npm run typecheck` and `npm run build` are the other checks. The tests stub Twin and the Carrier Sales API, so they need no keys.
+
+## Environment variables
+
+Set in the App's *Environment variables* panel. The platform provides `HR_PLATFORM_URL` and the `NEXT_PUBLIC_*` values.
+
+| Variable | Purpose |
+|---|---|
+| `TWIN_API_KEY` | An org API key used only by this App, for Twin's REST SQL endpoint. Server-side only |
+| `CARRIER_API_URL` | The Carrier Sales API's base URL |
+| `CARRIER_ADMIN_KEY` | The App's own key for the API's `/v1/admin` routes |
+| `HR_TWIN_ENVIRONMENT` | Optional: `production` or `staging`. Defaults to staging on Vercel previews, production otherwise |
+| `ALLOWED_ORIGINS` | Optional: other sites whose pages may POST to the App with the user's session |
+
+## How it reads and writes data
+
+- **Twin.** Server routes call Twin's REST SQL endpoint (`POST {HR_PLATFORM_URL}/api/v2/twin/sql`) with `TWIN_API_KEY`, and send the Twin environment in `x-twin-environment`. The org's Twin API gateway, the template's usual path, can't be deployed in this workspace. Every statement is built in `src/lib/desk/twin.ts`: tables come from an allowlist, column names are checked, and every value is a quoted literal. The template's gateway client (`src/lib/twin.ts`) stays for a later switch, which would change only `src/lib/desk/twin.ts`.
+- **Carrier Sales API.** `src/lib/desk/carrier-api.ts` calls `/v1/admin/health` and `/v1/admin/tms/maintenance` with `CARRIER_ADMIN_KEY`.
+- **The browser** calls only this App's own `/api` routes.
+- **Every ops write** records the signed-in user and adds a row to the `ops_audit` table in Twin.
 
 ## Auth flow
 
-- `/login` redirects to `HR_PLATFORM_URL/api/apps/auth`
-- `/callback` receives the app token and stores it in an `HttpOnly` cookie
-- server components, route handlers, and server actions read the cookie server-side
-
-## Twin environments
-
-Each deployment reads and writes one Twin environment: `production` (schema `public`) or `staging` (schema `staging`, same table names, independent rows). The environment travels with the login (`twin_environment`) and is signed into the token, and Twin requests send matching `Accept-Profile` / `Content-Profile` headers. A token for the other environment is treated as signed out, so changing `HR_TWIN_ENVIRONMENT` requires signing in again. `/api/health` reports `twinEnvironment`, which the platform reads to hand the embedded app a token for the same environment. Staging tables must first be copied in Twin → Staging → Copy from production; a missing staging table fails instead of falling back to production.
-
-## What this template includes
-
-- HappyRobot auth broker integration
-- client -> route handler -> external API demo
-- Twin-compatible server fetch helper using `Authorization`, `x-org-id` and the environment's profile headers
-- no Supabase and no separate backend service
+- `/login` redirects to `HR_PLATFORM_URL/api/apps/auth`.
+- `/callback` receives the app token and stores it in an `HttpOnly` cookie.
+- Pages redirect to `/login` without a session, and every `/api` route answers 401.
+- A token for the other Twin environment counts as signed out, so changing `HR_TWIN_ENVIRONMENT` means signing in again. `/api/health` reports `twinEnvironment`, which the platform reads to hand the embedded App a token for the same environment.

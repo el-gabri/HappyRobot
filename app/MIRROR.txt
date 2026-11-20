@@ -1,1 +1,1 @@
-Mirror of https://github.com/happyrobot-custom-apps/warm-quarry-zufim at commit fe21e10 (scripts/mirror-app.sh). Edit the app there, not here.
+Mirror of https://github.com/happyrobot-custom-apps/warm-quarry-zufim at commit 526439d (scripts/mirror-app.sh). Edit the app there, not here.

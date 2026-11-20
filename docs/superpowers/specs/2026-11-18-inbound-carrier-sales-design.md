@@ -431,12 +431,15 @@ Column types are limited to Twin's supported set. The schema lives in the repo a
 | `tms_health` | Per-minute snapshot of TMS reliability | `ts` PK, `requests`, `ok`, `timeouts`, `partials`, `malformed`, `server_errors`, `p50_ms`, `p95_ms`, `circuit_state`, `board_size`, `board_age_s` |
 | `negotiation_policy` | Tunable targets | `policy_id` PK (`default`), `round1_pct`, `round2_pct`, `round3_pct`, `round_to`, `updated_by`, `updated_at` |
 | `call_summaries` | Written by the workflow's native *Write to Twin* node after each call | `call_id` PK, `summary`, `sentiment`, `objections`, `classified_outcome`, `completed_at` |
+| `ops_audit` | One row per ops write in the App (added in Plan 3) | `audit_id` uuid PK, `ts`, `actor`, `action`, `target`, `detail` jsonb |
 
 **Views:**
 - `v_kpi_daily`: calls, verified, otp_verified, offered, agreed, booked, failed_negotiation, rates, average rounds, agreed-vs-posted %, headroom kept %.
 - `v_funnel`.
 - `v_calls_by_hour`.
 - `v_lane_demand`: lanes carriers asked for that we couldn't fill, which is a sales signal.
+
+*As built:* the views aren't created. The App computes the same numbers in TypeScript (§15 *As built*, §20 item 15).
 
 Where `ceiling_rate` lives: Twin and the App, both internal. It never appears in any agent-facing payload.
 
@@ -486,7 +489,7 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
 ## 15. Ops App "Carrier Desk" (HappyRobot App, Next.js)
 
 **Technical basis**
-- Server routes read Twin through the gateway. The browser never calls the gateway directly.
+- Server routes read Twin through the gateway (*as built:* through Twin's REST SQL endpoint; see *As built* below). The browser never calls Twin directly.
 - HappyRobot sign-in is required. Each ops write records the signed-in user as `actor` or `updated_by`.
 - Data refreshes every 5–10 s, so the demo shows the dashboard updating live.
 
@@ -502,10 +505,23 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
 2. **Calls.** A filterable table: time, carrier, MC, lane, load, posted, agreed, rounds, outcome, sentiment. Opening a call shows a **timeline** (verification → OTP → each offer and counter with amounts → booking → handoff) and the AI summary. This is the audit trail, without raw platform logs.
 3. **Senior Rep Queue.** Booking confirmations, callbacks and verification tasks, with actions: *Accept*, *Mark confirmed*, *Release* (needs a reason).
 4. **Carriers.** Search, a profile (FMCSA snapshot, call and booking history), and actions: *Block / Unblock*, *Set verified contact* (the OTP destination; audited).
-5. **Lanes.** Unmet lane demand (from `v_lane_demand`).
+5. **Lanes.** Unmet lane demand (from `v_lane_demand`; *as built:* computed in the App).
 6. **Settings.** The negotiation policy (the three round percentages and rounding) with guard-rails: values must increase, the last must be below 100%, and the page explains that the 3-round cap and the ceiling are fixed. This page also holds the **TMS maintenance mode** switch, which calls the API's admin route and is audited.
 
 **Code location.** The App lives in the HappyRobot-managed repo. A copy is mirrored into `app/` in our repo for reviewers.
+
+**As built (Plan 3, 2026-11-20).** Where the build settles what the design left open, or departs from it:
+- **Twin access.** The Twin API gateway fails to deploy in this workspace (tried twice on 2026-11-20). Server routes therefore call Twin's REST SQL endpoint (`POST /api/v2/twin/sql`), with an org API key that only the App uses (`TWIN_API_KEY`, server-side only). Every statement is built in `src/lib/desk/twin.ts`: tables come from an allowlist that leaves out `otp_challenges`, column names are checked, every value is a quoted literal, and row limits are capped. Moving to the gateway later changes only that file.
+- **Carrier Sales API.** The Overview's TMS tile and Settings call `/v1/admin/health` and `/v1/admin/tms/maintenance` with an admin key kept for the App alone (`CARRIER_ADMIN_KEY`).
+- **Sign-in and errors.** Pages send a signed-out user to HappyRobot sign-in, and every `/api` route answers 401. If Twin or the API can't be reached, a route answers 503 "data unavailable", and the page keeps its last data under a banner.
+- **Audit.** A new table, `ops_audit` (§13), gets one row per ops write: who, what, on which record. A new verified contact is stored masked there. Queue actions also go on the call's timeline as `call_events` with `actor = 'ops'`.
+- **Refresh and environments.** Pages poll every 7 s. They show production by default, and a toggle adds development. The queue and Lanes go by the environment of each row's call; a row with no call on record counts as production.
+- **Overview and Lanes** compute their numbers in TypeScript (`src/lib/desk/kpis.ts`, `lanes.ts`) instead of the §13 views (§20 item 15). Lanes covers the last 30 days of `no_match` and `tms_unavailable` events.
+- **Timeline.** Each rate decision takes its amounts from the `offers` row with the same round and decision.
+- **Queue.** Handoffs move waiting → accepted → completed, or to cancelled from waiting or accepted (*Release*, which needs a reason). Each move is a conditional update, so a rep acting on a stale view gets a 409 instead of overwriting someone else's action. *Accept* assigns the signed-in user in place of the API's roster name. Confirming a booking confirmation also stamps `bookings.confirmed_at` and `confirmed_by`.
+- **Carriers.** Search matches an MC prefix or the legal name. Blocking needs a reason. A verified contact must be a valid email or an E.164 phone. The API reads `carriers` on every verification, so the next call sees the change.
+- **Settings.** The API's policy rules (§11) are checked in the browser and again in the route. Saving creates the policy row if it's missing; until then the page shows the API's defaults. A worked example shows the round targets in dollars for one load. The API picks up a change within 30 s. Switching maintenance on needs a reason.
+- **Removed from the template:** its backend demo route, which let any signed-in user make the server fetch any URL.
 
 ## 16. Security
 
@@ -607,6 +623,8 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
 12. When the TMS rejects a booking outright, the result is a callback task, not a transfer. Outcome `booking_failed`.
 13. TMS times are read as America/Chicago. Business hours are Mon–Fri 07:00–18:00 CT.
 14. The handoff's spoken line is fixed ("I'm handing you to our senior team now…"). The transfer tool ends the call as soon as it runs, so the rep's name it returns is never spoken. The name stays on the handoff row and in the App's queue.
+15. **The App computes KPIs and lane demand in TypeScript** (`kpis.ts`, `lanes.ts`), not as the Twin views in §13. Each formula lives in one unit-tested place; SQL views can't be tested here without a database. Volumes are small (hundreds of calls a week). If Plan 4's KPI report needs SQL, it can add views from the same formulas.
+16. **The App reads Twin through Twin's REST SQL endpoint with its own org key**, because the Twin API gateway fails to deploy in this workspace. Queries are built only in `src/lib/desk/twin.ts`, so switching to the gateway once it deploys touches that file alone.
 
 ### Left to the builder
 - The voice model and voice.

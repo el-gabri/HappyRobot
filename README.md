@@ -11,6 +11,8 @@ Every step is recorded in Twin and surfaced to operations in a HappyRobot App.
 
 This repository contains the **Carrier Sales API**: the service that holds every rule which must never be bent (rate ceiling, round cap, verification gate) and wraps the unreliable legacy TMS. The voice agent only gathers answers and relays the API's decisions, so the ceiling and the verification code never reach it.
 
+It also holds a copy of the ops App, **Carrier Desk**, in [`app/`](app/). The App's own repo is managed by HappyRobot; see [Ops App](#ops-app-carrier-desk).
+
 - Design: [`docs/superpowers/specs/2026-11-18-inbound-carrier-sales-design.md`](docs/superpowers/specs/2026-11-18-inbound-carrier-sales-design.md)
 - Build plans: [`docs/superpowers/plans/`](docs/superpowers/plans/)
 - Live: the API at `https://carrier-api-production-407540e8.up.railway.app`, and the voice agent's web calls (HappyRobot sign-in): production `https://platform.happyrobot.ai/deployments/vb0ad2bv5gz6`, development `https://platform.happyrobot.ai/deployments/development/vb0ad2bv5gz6`. Workflow ids and as-built notes: [`happyrobot/README.md`](happyrobot/README.md).
@@ -27,7 +29,9 @@ Carrier (browser) ──web call──▶ HappyRobot workflow "Inbound Carrier S
                                   │                                ├─ Negotiation engine (ceiling never leaves)
                                   │                                └─ Twin writer (REST, write-through) ──▶ Twin (Postgres)
                                   └─ post-call: AI Extract ▶ Write to Twin ▶ Webhook /complete ──▶ API
-Ops manager ──sign-in──▶ HappyRobot App "Carrier Desk" ──server routes──▶ Twin gateway
+Ops manager ──sign-in──▶ HappyRobot App "Carrier Desk" (app/)
+                           └─ server routes ─┬─▶ Twin REST API (SQL, the App's own key)
+                                             └─▶ Carrier Sales API admin routes (health, maintenance)
 ```
 
 | Concern | Where |
@@ -43,6 +47,7 @@ Ops manager ──sign-in──▶ HappyRobot App "Carrier Desk" ──server ro
 | HTTP routes for the agent's tools, and admin routes | `api/src/carrier_api/calls/routes.py`, `admin/routes.py` |
 | Twin client, ordered writer, schema | `api/src/carrier_api/twin/`, [`twin/schema.sql`](twin/schema.sql) |
 | Fault-injecting fake TMS (tests and offline runs) | `api/src/fake_tms/` |
+| Ops App "Carrier Desk": pages, server routes, Twin client, KPI formulas | `app/src/` (copy of the managed repo) |
 
 ## API
 
@@ -126,6 +131,49 @@ This deploys to Railway (the default). It runs the Railway CLI through `npx` and
 | `SOCRATA_APP_TOKEN` | no | Raises the DOT census API rate limit |
 | `RAILWAY_TOKEN` or `RAILWAY_API_TOKEN` | deploy only | Railway project token, or account token (plus `RAILWAY_PROJECT_ID`, which the first deploy saves). Never sent to the service |
 
+## Ops App "Carrier Desk"
+
+A HappyRobot App for the operations team, built on Next.js 16 (App Router). It's in the workspace under Apps → Carrier Desk, behind HappyRobot sign-in.
+
+| Page | What ops do there |
+|---|---|
+| Overview | KPI tiles for today and the last 7 days (Chicago time), the funnel, calls by hour, the outcome mix, TMS health |
+| Calls | Filter by outcome, MC and dates. A call opens on its timeline (FMCSA, code, each offer and counter, booking, handoff, ops actions) and its AI summary |
+| Senior Rep Queue | Accept, mark confirmed, or release (with a reason) booking confirmations, callbacks and verification tasks |
+| Carriers | Search by MC or name. A profile shows the FMCSA snapshot, calls and bookings; ops can block or unblock, and set the verified contact that codes go to |
+| Lanes | Searches Riley couldn't fill in the last 30 days, by lane, equipment and reason |
+| Settings | The negotiation policy (round shares and rounding, under the API's own rules) and the TMS maintenance switch |
+
+Pages refresh every 7 seconds and show production calls; a toggle adds development test calls. Every ops write records the signed-in user and adds a row to `ops_audit`.
+
+**Code.** The App's source of truth is its HappyRobot-managed repo, `happyrobot-custom-apps/warm-quarry-zufim`, and a push there deploys it. `app/` is a copy for reviewers, refreshed with `./scripts/mirror-app.sh` (tracked files only, never `.env` files). `app/MIRROR.txt` names the commit it was copied from.
+
+| Concern | Where |
+|---|---|
+| Twin client (allowlisted tables, escaped values) | `app/src/lib/desk/twin.ts` |
+| KPI formulas, lane demand, timeline, queue moves, policy rules | `app/src/lib/desk/` |
+| Server routes (every one needs a signed-in user) | `app/src/app/api/` |
+| Pages | `app/src/app/`, `app/src/components/desk/` |
+| Tests (Vitest; Twin and the API are stubbed, so no keys are needed) | `app/tests/` |
+
+**Run it locally.** You need collaborator access to the managed repo (App ⋯ → GitHub Access), a clone of it, and the App's `.env.local` saved at the clone's root (App ⋯ → Develop locally → Download .env.local). Then, in the clone:
+
+```bash
+npm install
+npm test
+npm run dev
+```
+
+`npm run dev` serves the App on `http://localhost:3000`, and pages send you through HappyRobot sign-in first. `npm run typecheck` and `npm run build` are the other checks.
+
+**Configuration.** These go in the App's *Environment variables* panel. The platform adds its own (`HR_PLATFORM_URL`, `NEXT_PUBLIC_*`).
+
+| Variable | Purpose |
+|---|---|
+| `TWIN_API_KEY` | An org API key that only the App uses (Settings → API Keys), for Twin's REST SQL endpoint. Server-side only |
+| `CARRIER_API_URL` | The Carrier Sales API's base URL |
+| `CARRIER_ADMIN_KEY` | An admin key kept for the App alone: `APP_ADMIN_KEY` in `.env`, also listed in the API's `ADMIN_API_KEYS` |
+
 ## Security notes
 
 - **Hard rules live in code, not the prompt.**
@@ -140,3 +188,4 @@ This deploys to Railway (the default). It runs the Railway CLI through `npx` and
 - **No unauthenticated routes.** Interactive API docs are disabled. Workflow and admin keys are separate scopes, compared in constant time.
 - **Secrets come only from the environment.** Logs redact every secret, including the FMCSA key in request URLs, and OTP codes are never logged.
 - **Free text is stripped of TMS protocol characters** before anything reaches the socket. The encoder also rejects anything unsafe.
+- **The ops App keeps both of its keys on the server.** The browser talks only to the App's own routes, and every route needs a signed-in HappyRobot user (401 otherwise). The App can't read `otp_challenges`: that table isn't on its allowlist.
