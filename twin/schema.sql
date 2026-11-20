@@ -163,6 +163,17 @@ create table if not exists call_summaries (
     primary key (call_id)
 );
 
+-- Ops actions taken in the Carrier Desk app: who did what, to which record (Plan 3).
+create table if not exists ops_audit (
+    audit_id uuid not null,
+    ts timestamp not null,
+    actor text not null,
+    action text not null,
+    target text,
+    detail jsonb,
+    primary key (audit_id)
+);
+
 insert into negotiation_policy (policy_id, round1_pct, round2_pct, round3_pct, round_to, updated_by, updated_at)
 values ('default', 0.40, 0.70, 0.90, 5, 'system', now())
 on conflict do nothing;
