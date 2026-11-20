@@ -21,8 +21,10 @@ export class TwinRejected extends Error {
 }
 
 const IDENT = /^[a-z_][a-z0-9_]*$/;
-const DEFAULT_LIMIT = 500;
-const MAX_LIMIT = 1000;
+/** Twin's REST API returns at most this many rows per request (its limits.maxRows). */
+const PAGE = 500;
+/** twinSelectAll refuses a view this large rather than paging on (a guard, not a page size). */
+const MAX_ROWS = 5000;
 const TIMEOUT_MS = 8000;
 const COMPARISONS: Record<string, string> = { eq: "=", neq: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" };
 
@@ -87,7 +89,7 @@ function whereClause(filters: Params): string {
 
 const single = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
-function selectStatement(name: string, params: Params): string {
+function selectStatement(name: string, params: Params, offset = 0): string {
   const { select: selectParam, order: orderParam, limit: limitParam, ...filters } = params;
   const select = single(selectParam);
   const order = single(orderParam);
@@ -102,12 +104,12 @@ function selectStatement(name: string, params: Params): string {
     });
     sql += ` order by ${terms.join(", ")}`;
   }
-  let rows = DEFAULT_LIMIT;
+  let rows = PAGE;
   if (limit !== undefined) {
     if (!/^\d+$/.test(limit)) throw new Error(`unsafe limit: ${limit}`);
-    rows = Math.min(Number(limit), MAX_LIMIT);
+    rows = Math.min(Number(limit), PAGE);
   }
-  return `${sql} limit ${rows}`;
+  return `${sql} limit ${rows}${offset > 0 ? ` offset ${offset}` : ""}`;
 }
 
 async function runSql(sql: string): Promise<Record<string, unknown>[]> {
@@ -134,13 +136,37 @@ async function runSql(sql: string): Promise<Record<string, unknown>[]> {
   }
   if (response.status >= 500) throw new TwinUnavailable(`Twin answered ${response.status}.`);
   if (!response.ok) throw new TwinRejected(response.status, `Twin refused the request (${response.status}).`);
-  const body = (await response.json()) as { rows?: Record<string, unknown>[] };
+  const body = (await response.json()) as {
+    rows?: Record<string, unknown>[];
+    truncated?: boolean;
+    truncationReason?: string | null;
+  };
+  // A cut-short answer would make every count on the page quietly wrong: refuse it instead.
+  if (body.truncated) throw new TwinRejected(413, `Twin cut the answer short (${body.truncationReason ?? "limit"}).`);
   return body.rows ?? [];
 }
 
-/** Rows of one table, filtered with PostgREST-style parameters (select, order, limit, column=op.value). */
+/**
+ * Rows of one table, filtered with PostgREST-style parameters (select, order, limit, column=op.value).
+ * One request, so at most 500 rows: use twinSelectAll when a page needs every row in a window.
+ */
 export async function twinSelect<T>(name: Table, params: Params): Promise<T[]> {
   return (await runSql(selectStatement(name, params))) as T[];
+}
+
+/**
+ * Every matching row, 500 per request. Needs an order so pages don't overlap; any limit is ignored.
+ * Refuses a view of 5000 rows or more instead of paging on.
+ */
+export async function twinSelectAll<T>(name: Table, params: Params): Promise<T[]> {
+  if (!single(params.order)) throw new Error("twinSelectAll needs an order, so pages can't overlap");
+  const rows: T[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const page = (await runSql(selectStatement(name, { ...params, limit: String(PAGE) }, offset))) as T[];
+    rows.push(...page);
+    if (page.length < PAGE) return rows;
+    if (rows.length >= MAX_ROWS) throw new TwinRejected(413, `${MAX_ROWS} rows or more for one view.`);
+  }
 }
 
 /** Insert one row. Null and undefined values are left out (the column default or NULL applies). */

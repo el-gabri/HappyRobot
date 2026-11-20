@@ -4,9 +4,10 @@ import {
   TwinUnavailable,
   twinInsert,
   twinSelect,
+  twinSelectAll,
   twinUpdate,
 } from "@/lib/desk/twin";
-import { sqlOf, stubFetch } from "./helpers/fetch";
+import { sqlOf, stubFetch, stubFetchBy } from "./helpers/fetch";
 
 const PLATFORM = "https://platform.example.test";
 
@@ -70,10 +71,15 @@ describe("twinSelect", () => {
     );
   });
 
-  it("caps the limit at 1000", async () => {
+  it("caps one request at the 500 rows Twin's REST API returns", async () => {
     const sent = stubFetch(200, { rows: [] });
     await twinSelect("calls", { limit: "100000" });
-    expect(sqlOf(sent[0])).toBe("select * from calls limit 1000");
+    expect(sqlOf(sent[0])).toBe("select * from calls limit 500");
+  });
+
+  it("fails loudly when Twin says it cut the answer short, instead of returning part of it", async () => {
+    stubFetch(200, { rows: [{ call_id: "a" }], truncated: true, truncationReason: "maxResponseBytes" });
+    await expect(twinSelect("calls", {})).rejects.toBeInstanceOf(TwinRejected);
   });
 
   it("refuses a table outside the list before any request", async () => {
@@ -176,5 +182,34 @@ describe("twinUpdate", () => {
     const sent = stubFetch(200, { rows: [] });
     await expect(twinUpdate("handoffs", {}, { status: "completed" })).rejects.toThrow(/match/);
     expect(sent).toHaveLength(0);
+  });
+});
+
+describe("twinSelectAll", () => {
+  const rows = (count: number) => Array.from({ length: count }, (_, i) => ({ call_id: `c${i}` }));
+
+  it("pages through Twin's 500-row cap until a short page", async () => {
+    const sent = stubFetchBy((_, init) => {
+      const sql = JSON.parse(String(init.body)).sql as string;
+      return { status: 200, body: { rows: sql.includes("offset 500") ? rows(20) : rows(500) } };
+    });
+    const all = await twinSelectAll("calls", { order: "started_at.desc", limit: "3" });
+    expect(all).toHaveLength(520);
+    expect(sent.map(sqlOf)).toEqual([
+      "select * from calls order by started_at desc limit 500",
+      "select * from calls order by started_at desc limit 500 offset 500",
+    ]);
+  });
+
+  it("needs an order, so pages can't overlap", async () => {
+    const sent = stubFetch(200, { rows: [] });
+    await expect(twinSelectAll("calls", {})).rejects.toThrow(/order/);
+    expect(sent).toHaveLength(0);
+  });
+
+  it("refuses a view of 5000 rows or more instead of looping on", async () => {
+    const sent = stubFetch(200, { rows: rows(500) });
+    await expect(twinSelectAll("calls", { order: "started_at.desc" })).rejects.toBeInstanceOf(TwinRejected);
+    expect(sent).toHaveLength(10);
   });
 });

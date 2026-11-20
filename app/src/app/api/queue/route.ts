@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
       ? await twinSelect<{ call_id: string; environment: Env }>("calls", {
           call_id: `in.(${callIds.join(",")})`,
           select: "call_id,environment",
-          limit: "1000",
+          limit: "200",
         })
       : [];
     const environmentOf = new Map(calls.map((call) => [call.call_id, call.environment]));

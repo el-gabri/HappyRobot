@@ -4,7 +4,7 @@ import { getHealth, tmsState } from "@/lib/desk/carrier-api";
 import { parseEnvs } from "@/lib/desk/envs";
 import { overview } from "@/lib/desk/kpis";
 import { guarded } from "@/lib/desk/route";
-import { twinSelect } from "@/lib/desk/twin";
+import { twinSelect, twinSelectAll } from "@/lib/desk/twin";
 import type { CallRow, TmsHealthRow } from "@/lib/desk/types";
 
 export const dynamic = "force-dynamic";
@@ -19,11 +19,10 @@ export async function GET(request: NextRequest) {
     const since = new Date(now.getTime() - 9 * DAY_MS).toISOString();
 
     const [calls, health] = await Promise.all([
-      twinSelect<CallRow>("calls", {
+      twinSelectAll<CallRow>("calls", {
         environment: `in.(${envs.join(",")})`,
         started_at: `gte.${since}`,
         order: "started_at.desc",
-        limit: "1000",
       }),
       twinSelect<TmsHealthRow>("tms_health", { order: "ts.desc", limit: "60" }),
     ]);

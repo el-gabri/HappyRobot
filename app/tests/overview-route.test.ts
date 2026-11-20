@@ -83,3 +83,31 @@ it("passes on the API's TMS state when it answers", async () => {
   const body = await (await get()).json();
   expect(body.api).toEqual({ circuit: "closed", maintenance: null, boardSize: 50, boardAgeS: 9 });
 });
+
+it("counts every call in the window, past Twin's 500-row page", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-20T18:00:00Z"));
+  try {
+    const booked = (i: number) => ({
+      call_id: `c${i}`,
+      environment: "production",
+      started_at: "2026-11-20T15:00:00.000Z",
+      outcome: "booked_handed_off",
+      fmcsa_status: "ELIGIBLE",
+      otp_status: "verified",
+    });
+    stubFetchBy((url, init) => {
+      if (!url.startsWith(PLATFORM)) {
+        return { status: 200, body: { ok: true, tms: { circuit: "closed", forced_reason: null, board_size: 50, board_age_s: 9 } } };
+      }
+      const sql = JSON.parse(String(init.body)).sql as string;
+      if (!sql.includes("from calls")) return { status: 200, body: { rows: [] } };
+      const count = sql.includes("offset 500") ? 1 : 500;
+      return { status: 200, body: { rows: Array.from({ length: count }, (_, i) => booked(i)) } };
+    });
+    const body = await (await get()).json();
+    expect(body.last7.handled).toBe(501);
+  } finally {
+    vi.useRealTimers();
+  }
+});

@@ -119,6 +119,20 @@ describe("lanes", () => {
     const body = await (await getLanes(new NextRequest("http://localhost/api/lanes?env=production&env=development"))).json();
     expect(body.lanes).toHaveLength(2);
   });
+
+  it("counts every unmet search in the window, past Twin's 500-row page", async () => {
+    stubFetchBy((_, init) => {
+      const sql = JSON.parse(String(init.body)).sql as string;
+      if (sql.includes("from call_events")) {
+        const count = sql.includes("offset 500") ? 1 : 500;
+        return { status: 200, body: { rows: Array.from({ length: count }, (_, i) => ({ ...events[0], event_id: `e${i}` })) } };
+      }
+      if (sql.includes("from calls")) return { status: 200, body: { rows: calls } };
+      return { status: 200, body: { rows: [] } };
+    });
+    const body = await (await getLanes(new NextRequest("http://localhost/api/lanes"))).json();
+    expect(body.lanes).toEqual([expect.objectContaining({ origin: "Richmond, VA", searches: 501 })]);
+  });
 });
 
 describe("policy", () => {

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { parseEnvs } from "@/lib/desk/envs";
 import { laneDemand } from "@/lib/desk/lanes";
 import { guarded } from "@/lib/desk/route";
-import { twinSelect } from "@/lib/desk/twin";
+import { twinSelectAll } from "@/lib/desk/twin";
 import type { Env, EventRow } from "@/lib/desk/types";
 
 export const dynamic = "force-dynamic";
@@ -16,18 +16,17 @@ export async function GET(request: NextRequest) {
   return guarded(async () => {
     const envs = parseEnvs(request.nextUrl.searchParams.getAll("env"));
     const since = new Date(Date.now() - WINDOW_DAYS * DAY_MS).toISOString();
-    const events = await twinSelect<EventRow>("call_events", {
+    const events = await twinSelectAll<EventRow>("call_events", {
       type: "in.(no_match,tms_unavailable)",
       ts: `gte.${since}`,
       order: "ts.desc",
-      limit: "1000",
     });
     const callIds = [...new Set(events.map((event) => event.call_id))];
     const calls = callIds.length
-      ? await twinSelect<{ call_id: string; environment: Env }>("calls", {
+      ? await twinSelectAll<{ call_id: string; environment: Env }>("calls", {
           call_id: `in.(${callIds.join(",")})`,
           select: "call_id,environment",
-          limit: "1000",
+          order: "call_id.asc",
         })
       : [];
     const environmentOf = new Map(calls.map((call) => [call.call_id, call.environment]));
