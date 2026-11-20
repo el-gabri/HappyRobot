@@ -75,13 +75,23 @@ function condition(column: string, expression: string): string {
   throw new Error(`unsupported filter on ${column}: ${op || expression}`);
 }
 
-function whereClause(filters: Record<string, string>): string {
-  const conditions = Object.entries(filters).map(([column, expression]) => condition(column, expression));
+/** PostgREST-style parameters; a list gives several filters on one column (AND), like a repeated parameter. */
+export type Params = Record<string, string | string[]>;
+
+function whereClause(filters: Params): string {
+  const conditions = Object.entries(filters).flatMap(([column, expressions]) =>
+    (Array.isArray(expressions) ? expressions : [expressions]).map((expression) => condition(column, expression))
+  );
   return conditions.length ? ` where ${conditions.join(" and ")}` : "";
 }
 
-function selectStatement(name: string, params: Record<string, string>): string {
-  const { select, order, limit, ...filters } = params;
+const single = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+
+function selectStatement(name: string, params: Params): string {
+  const { select: selectParam, order: orderParam, limit: limitParam, ...filters } = params;
+  const select = single(selectParam);
+  const order = single(orderParam);
+  const limit = single(limitParam);
   const columns = select ? select.split(",").map((column) => ident(column.trim())).join(", ") : "*";
   let sql = `select ${columns} from ${table(name)}${whereClause(filters)}`;
   if (order) {
@@ -129,7 +139,7 @@ async function runSql(sql: string): Promise<Record<string, unknown>[]> {
 }
 
 /** Rows of one table, filtered with PostgREST-style parameters (select, order, limit, column=op.value). */
-export async function twinSelect<T>(name: Table, params: Record<string, string>): Promise<T[]> {
+export async function twinSelect<T>(name: Table, params: Params): Promise<T[]> {
   return (await runSql(selectStatement(name, params))) as T[];
 }
 
@@ -144,7 +154,7 @@ export async function twinInsert(name: Table, row: Record<string, unknown>): Pro
 /** Update the rows matching every filter in `match`; returns how many changed (0 = none matched). */
 export async function twinUpdate(
   name: Table,
-  match: Record<string, string>,
+  match: Params,
   patch: Record<string, unknown>
 ): Promise<number> {
   if (Object.keys(match).length === 0) throw new Error("an update needs a match");

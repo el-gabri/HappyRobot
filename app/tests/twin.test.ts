@@ -61,6 +61,15 @@ describe("twinSelect", () => {
     );
   });
 
+  it("applies several filters on one column, like a repeated PostgREST parameter", async () => {
+    const sent = stubFetch(200, { rows: [] });
+    await twinSelect("calls", { started_at: ["gte.2026-11-19T06:00:00.000Z", "lt.2026-11-21T06:00:00.000Z"] });
+    expect(sqlOf(sent[0])).toBe(
+      "select * from calls where started_at >= '2026-11-19T06:00:00.000Z'" +
+        " and started_at < '2026-11-21T06:00:00.000Z' limit 500"
+    );
+  });
+
   it("caps the limit at 1000", async () => {
     const sent = stubFetch(200, { rows: [] });
     await twinSelect("calls", { limit: "100000" });

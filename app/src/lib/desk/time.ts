@@ -46,6 +46,22 @@ export function lastChicagoDays(now: Date, count: number): string[] {
   );
 }
 
+/** The UTC instant a Chicago calendar day (YYYY-MM-DD) starts: 05:00Z in daylight time, 06:00Z otherwise. */
+export function chicagoMidnight(day: string): Date {
+  const [year, month, date] = day.split("-").map(Number);
+  for (const offsetHours of [5, 6]) {
+    const candidate = new Date(Date.UTC(year, month - 1, date, offsetHours));
+    if (chicagoDay(candidate) === day && chicagoHour(candidate) === 0) return candidate;
+  }
+  throw new Error(`not a Chicago day: ${day}`);
+}
+
+/** The Chicago calendar day after `day`. */
+export function nextDay(day: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, date + 1)).toISOString().slice(0, 10);
+}
+
 /** A Twin timestamp (zone-less columns hold UTC) as a Date; null when absent or unreadable. */
 export function parseTwinTime(value: string | null | undefined): Date | null {
   if (!value) return null;

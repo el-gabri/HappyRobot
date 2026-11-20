@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chicagoDay, chicagoHour, isBusinessHours, lastChicagoDays, parseTwinTime } from "@/lib/desk/time";
+import { chicagoDay, chicagoHour, chicagoMidnight, isBusinessHours, lastChicagoDays, parseTwinTime } from "@/lib/desk/time";
 
 describe("chicagoDay", () => {
   it("uses the Chicago calendar day, not the UTC one", () => {
@@ -41,4 +41,10 @@ it("parseTwinTime reads Twin timestamps as UTC, with or without a zone", () => {
   expect(parseTwinTime("2026-11-19 22:29:45.714034")?.toISOString()).toBe("2026-11-19T22:29:45.714Z");
   expect(parseTwinTime(null)).toBeNull();
   expect(parseTwinTime("not a time")).toBeNull();
+});
+
+it("chicagoMidnight is the UTC instant a Chicago day starts, in standard and daylight time", () => {
+  expect(chicagoMidnight("2026-11-19").toISOString()).toBe("2026-11-19T06:00:00.000Z");
+  expect(chicagoMidnight("2026-07-01").toISOString()).toBe("2026-07-01T05:00:00.000Z");
+  expect(chicagoMidnight("2026-11-01").toISOString()).toBe("2026-11-01T05:00:00.000Z"); // still CDT at midnight
 });
