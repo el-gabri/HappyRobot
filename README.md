@@ -13,6 +13,7 @@ This repository contains the **Carrier Sales API**: the service that holds every
 
 - Design: [`docs/superpowers/specs/2026-11-18-inbound-carrier-sales-design.md`](docs/superpowers/specs/2026-11-18-inbound-carrier-sales-design.md)
 - Build plans: [`docs/superpowers/plans/`](docs/superpowers/plans/)
+- Live: the API at `https://carrier-api-production-407540e8.up.railway.app`, and the voice agent's development web call at `https://platform.happyrobot.ai/deployments/development/vb0ad2bv5gz6` (HappyRobot sign-in). Workflow ids and as-built notes: [`happyrobot/README.md`](happyrobot/README.md).
 
 ## Architecture
 
@@ -57,6 +58,7 @@ All routes need `Authorization: Bearer <key>`; there are no unauthenticated rout
 | `POST /v1/calls/{run_id}/book` | reserve the agreed load in the TMS |
 | `POST /v1/calls/{run_id}/handoff` | mocked transfer to a senior rep (queued task) |
 | `POST /v1/calls/{run_id}/complete` | post-call summary; finalizes the call record |
+| `POST /samples/v1/calls/{run_id}/<route>` | Tool Call Result samples for the HappyRobot editor: every field the tool may show; reads and changes nothing ([why](happyrobot/README.md#tool-call-results)) |
 
 | Route (admin key) | Purpose |
 |---|---|
@@ -102,7 +104,7 @@ This deploys to Railway (the default). It runs the Railway CLI through `npx` and
 3. builds `api/Dockerfile`;
 4. prints the public URL.
 
-**Live deployment:** `https://carrier-api-production-407540e8.up.railway.app`, in Railway project `carrier-sales`, service `carrier-api` (one instance). Every endpoint needs a bearer key; `./scripts/smoke.sh <url>` checks a deployment.
+**Live deployment:** `https://carrier-api-production-407540e8.up.railway.app`, in Railway project `carrier-sales`, service `carrier-api` (one instance). Every endpoint needs a bearer key; `./scripts/smoke.sh <url>` checks a deployment. The TMS token carries five test bookings from 2026-11-19: three rate-rule probes (spec §3) and two from the first development test calls (LD01207, LD01164).
 
 `./scripts/deploy.sh cloudrun` deploys the same image to Google Cloud Run instead, because the target cloud is the customer's choice. `DRY_RUN=1` prints the commands without running them.
 

@@ -62,10 +62,10 @@ These come from the recon done on 2026-11-18.
   - Tool parameters can be pinned to a fixed value that the model can't see or change. We use this for `@current.run_id`.
   - Fields returned by a tool stay hidden from the agent until we explicitly expose them.
   - A tool can end the call after it runs.
-- **Twin:** a managed Postgres database. Workflows use the Read, Write and SQL nodes. External services use the REST API at `https://platform.happyrobot.ai/api/v2/twin/...` with the API key (the `x-twin-environment` header selects production or staging). Apps get a server-side gateway URL. **Twin is not provisioned in this workspace yet, and that blocks the build.**
+- **Twin:** a managed Postgres database. Workflows use the Read, Write and SQL nodes. External services use the REST API at `https://platform.happyrobot.ai/api/v2/twin/...` with the API key (the `x-twin-environment` header selects production or staging). Apps get a server-side gateway URL. Twin was turned on on 2026-11-19, and `twin/schema.sql` is applied to both environments.
 - **Apps:** built from the Next.js Full-Stack template, with a managed GitHub repo, deployed on Vercel. We develop them locally with `git clone` and `.env.local`, and they use HappyRobot sign-in.
 - **Messaging:**
-  - The *Send SMS* node sends from a HappyRobot-managed toll-free number, so nothing needs provisioning.
+  - The *Send SMS* node sends from one of the workspace's phone numbers. This workspace has none (checked 2026-11-19), so SMS stays off until a toll-free number is bought (§20).
   - The *HappyRobot Email* "Send Email" action needs no credentials.
 - **Evals:** northstars, prompt tests (scripted conversations that can include tool calls and tool results), adversarial tests (a simulated caller), and test suites. All of them can be managed over MCP.
 
@@ -177,7 +177,7 @@ Ops manager ──sign-in──▶ HappyRobot App "Carrier Desk" (Next.js) ─�
 | 5 | SEARCHING | Asks for origin, destination (optional), equipment, pickup date (optional) | `find_loads(...)` | TMS down → "board isn't responding", callback task, end. Outcome `tms_unavailable`. No match → offer to widen the search once, else end. Outcome `no_match`. |
 | 6 | NEGOTIATING | Pitches the best load concisely at the posted rate. Every carrier reply goes through the engine. | `submit_rate(load_id, response, rate?)` | 3 counter rounds with no deal → polite close, **no transfer**. Outcome `negotiation_failed`. |
 | 7 | BOOKED | Confirms the load and rate once, then reserves it | `book_load(load_id)` | Covered by someone else → offers the next load on the lane (the round count carries over). TMS ambiguous → status `reserved_pending`, still handed off and flagged. |
-| 8 | HANDED_OFF | "I'm transferring you to Dana on our senior team to confirm and send the rate con." | `transfer_to_senior_rep()`, which ends the call | — |
+| 8 | HANDED_OFF | "I'm handing you to our senior team now to confirm and send the rate con. Thanks for calling HappyRobot Logistics!" (a fixed line; the rep's name stays on the handoff record, §20 item 14) | `transfer_to_senior_rep()`, which ends the call | — |
 
 **Server-side guards:**
 - OTP routes require `CARRIER_VERIFIED`.
@@ -225,7 +225,7 @@ A guard failure returns a typed error with a short `say_hint`. The agent follows
 
 - **Stack:** Python 3.12 and FastAPI, run by uvicorn with 1 worker.
 - **Interface:** JSON in and out, with pydantic validation on every input.
-- **`call_id`:** the HappyRobot `run_id`, pinned as a fixed tool parameter so the agent can't change it.
+- **`call_id`:** the HappyRobot `run_id`, bound into each tool's webhook URL (`@current.run_id`), so the agent never sees or sets it.
 
 **Auth.** Every route requires `Authorization: Bearer <key>` and keys are compared in constant time. There are two key sets:
 - `WORKFLOW_API_KEYS`: may call `/v1/calls/*`.
@@ -247,9 +247,10 @@ Keys can be comma-separated, which allows rotation. **No route is unauthenticate
 
 - **Pitch fields:** `load_id`, origin, destination, `pickup` and `delivery` (spoken-friendly), `equipment_type`, `posted_rate`, `miles`, `weight_lbs`, `commodity`, `pieces`, `dimensions`, `notes`. **No ceiling, and nothing derived from it.**
 - **Errors:** `{error: {code, message, say_hint}}`. The codes are `CARRIER_NOT_VERIFIED`, `OTP_REQUIRED`, `OTP_LOCKED`, `NO_CONTACT_ON_FILE`, `RESEND_LIMIT`, `TMS_UNAVAILABLE`, `LOAD_NOT_AVAILABLE`, `ROUND_LIMIT`, `NOT_AGREED`, `VALIDATION`.
-- **Run context.** Every tool also sends, as fixed parameters the agent can't see:
-  - `@current.execution_environment`, stored in `calls.environment`. Test runs in development are kept apart from real production calls, and the dashboard shows production by default.
-  - `@current.run_url`, on the first call only.
+- **Run context.** Every tool's webhook also sends two headers bound to the run, which the agent can't see:
+  - `X-Call-Environment` = `@current.execution_environment`, stored in `calls.environment`. Test runs in development are kept apart from real production calls, and the dashboard shows production by default.
+  - `X-Call-Run-Url` = `@current.run_url`.
+- **Tool Call Result samples.** `POST /samples/v1/calls/{call_id}/<route>` (workflow key) answers each tool route with its real output model, filled with sample values, plus the error block, and touches nothing. The HappyRobot editor builds the fields a tool may show the agent from one sampled response, and no single real response shows every field, so the workflow's Tool Call Results are generated against these routes (`happyrobot/README.md`).
 - **Admin route for maintenance mode.** `POST /v1/admin/tms/maintenance {enabled, reason}` forces the TMS path to behave as `TMS_UNAVAILABLE`, so callers get the callback path. Ops use it during TMS maintenance windows, and it lets the demo show failure handling on demand. The App calls it server-side with an admin key; this is the App's only call to the API.
 - **What the API reads from Twin.** `carriers` is read fresh at verify time, so a block or contact change takes effect on the next call. `negotiation_policy` is cached for 30 s.
 
@@ -350,7 +351,7 @@ The agent only ever hears masked values (`j***@acme.com`, "ending in 6767"). Req
 
 **Delivery**
 - The API triggers a separate HappyRobot workflow, **"OTP Sender"**, through its API-key-protected webhook trigger, with `{channel, to, code, carrier_name, ttl_minutes}`.
-- That workflow branches on channel to *Send SMS* (HappyRobot toll-free) or *HappyRobot Email: Send Email*.
+- That workflow branches on channel to *HappyRobot Email: Send Email* or *Send SMS*. The SMS path stays empty until the workspace has a toll-free number, and the API offers callers only the channels in `OTP_CHANNELS` (`email` for now).
 - As a result the code **never exists in the voice workflow**: not in the agent's context, its tool results, or its run logs. Even a fully jailbroken agent has nothing to leak.
 
 **No bypass**
@@ -476,7 +477,7 @@ Where `ceiling_rate` lives: Twin and the App, both internal. It never appears in
 **Environment variables:** `CARRIER_API_URL` and `CARRIER_API_KEY`, set per environment.
 
 ### "OTP Sender" (production)
-- **Trigger:** Webhook (API-key auth) → Condition on `channel` → *Send SMS* (toll-free) or *HappyRobot Email: Send Email*.
+- **Trigger:** Webhook (its own key, sent as `x-api-key`) → Condition on `channel` → *HappyRobot Email: Send Email*. The *Send SMS* path stays empty until the workspace has a toll-free number.
 - **Message:** "HappyRobot Logistics verification code: 123456. It expires in 10 minutes."
 
 ### Workflow as code
@@ -595,7 +596,7 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
 1. Counter rounds are counted **per call** across loads, as the brief literally says.
 2. The opening offer is the posted rate. Counter targets are 40%, 70% and 90% of the headroom. At round 3 we accept any ask up to the ceiling. Ask-below-posted is accepted as asked.
 3. The OTP destination is never supplied by the caller. It comes from the ops-verified contact first, then the FMCSA-registered contact. **For your demo**, you add your own email as the verified contact for the MC you'll use, through the App's Carriers page, so no personal data goes into the repo.
-4. The OTP is sent by a separate "OTP Sender" workflow, so the code never enters the voice workflow. Email is the primary demo channel; SMS works via HappyRobot's toll-free number for US/Canada mobiles.
+4. The OTP is sent by a separate "OTP Sender" workflow, so the code never enters the voice workflow. Email is the demo channel. SMS needs a toll-free number in the workspace, which it doesn't have yet (see Still open).
 5. State is held in memory in the API with write-through to Twin, on a single instance. The scaling path is documented.
 6. A board mirror refreshes every 60 s, with a live `LOAD_GET` before every pitch.
 7. A `confirm_rate` step catches likely speech-to-text errors on amounts without using up a round.
@@ -605,6 +606,7 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
 11. A *TMS maintenance mode* switch in the App is an ops feature that also lets the demo show the outage path on demand.
 12. When the TMS rejects a booking outright, the result is a callback task, not a transfer. Outcome `booking_failed`.
 13. TMS times are read as America/Chicago. Business hours are Mon–Fri 07:00–18:00 CT.
+14. The handoff's spoken line is fixed ("I'm handing you to our senior team now…"). The transfer tool ends the call as soon as it runs, so the rep's name it returns is never spoken. The name stays on the handoff row and in the App's queue.
 
 ### Left to the builder
 - The voice model and voice.
@@ -622,7 +624,4 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
 
 ### Still open — needs Gabriel (none of these changes the design)
 1. **Deadline.** Not given. The plan orders the work so a demoable end-to-end call exists first, then the App, then QA depth, then the deliverables. If time runs short, the cut falls on polish, not on requirements.
-2. **Prerequisites before the build steps that need them:**
-   - Turn on Twin (Settings → Twin Database).
-   - Make the repo private.
-   - Create a Railway project and token, and put it in `.env` as `RAILWAY_TOKEN`.
+2. **A toll-free number for SMS codes.** It costs money and needs carrier verification. Until then, codes go by email only, and a carrier with no email on file gets the verification-task path.
