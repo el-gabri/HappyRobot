@@ -40,7 +40,7 @@ So the API serves `/samples/v1/calls/{call_id}/<route>` ([`samples.py`](../api/s
 | OTP Sender: hook URL (production) | `https://workflows.platform.happyrobot.ai/hooks/yzpmw50oo9db`. The docs' `platform.happyrobot.ai/hooks/…` returns 404. |
 | OTP Sender: trigger key | Set from `.env` (`OTP_SENDER_HOOK_KEY`) by a script, never pasted. Checked live: no key → 401, wrong key → 401, right key → run started. |
 | Inbound Carrier Sales: workflow id / slug | `01a1f577-a3d0-71d6-bbf8-fbd06cbfdb3c` / `vb0ad2bv5gz6` |
-| Inbound Carrier Sales: published version | `agwnobs8ht55` ("Version 1"), live in **development** since 2026-11-19. Publishing locks a version, so later edits go in a new version. |
+| Inbound Carrier Sales: published version | `nilxz801m9ho` ("Version 2"), live in **development** since 2026-11-20. It replaced `agwnobs8ht55` ("Version 1") after the first test calls (spoken amounts, MC read-back, booking hold line). Publishing locks a version, so later edits go in a new version, whose node ids are new (persistent ids, used in variable references, stay the same). |
 | Web call (development) | `https://platform.happyrobot.ai/deployments/development/vb0ad2bv5gz6` |
 | Web call (production) | `https://platform.happyrobot.ai/deployments/vb0ad2bv5gz6` *(Task 7)* |
 | Agent | Riley: voice "Kate HR" (US English), recording on, real-time sentiment on, built-in hang-up on, numerals on, freight key terms for transcription. Enhanced security (sign-in) on in all three environments. |
