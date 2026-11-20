@@ -358,6 +358,19 @@ async def test_complete_keeps_api_outcome_and_sets_summary(fake_tms):
     assert after["error"]["code"] == "VALIDATION"
 
 
+async def test_a_late_second_complete_records_nothing(fake_tms):
+    # Review Focus 5: one call_completed per call. A retried or late /complete (past the 5 s replay
+    # window, or with a different body) must not log a second completion or rewrite the summary.
+    app, deps, fakes = make_test_app(tms_port=fake_tms.port)
+    first = await post(app, "/v1/calls/run-0005/complete", {"summary": "first", "classified_outcome": "caller_hung_up"})
+    fakes.clock.advance(30)
+    second = await post(app, "/v1/calls/run-0005/complete", {"summary": "second", "classified_outcome": "other"})
+    assert first.json() == second.json() == {"ok": True}
+    assert fakes.writer.events().count("call_completed") == 1
+    assert [u["summary"] for u in fakes.writer.rows("calls", kind="update") if "summary" in u] == ["first"]
+    assert deps.store.get_or_create("run-0005", "production", None).outcome == Outcome.caller_hung_up
+
+
 async def test_complete_uses_classification_when_api_has_no_outcome(fake_tms):
     app, deps, _ = make_test_app(tms_port=fake_tms.port)
     await post(app, "/v1/calls/run-0003/complete", {"classified_outcome": "caller_hung_up"})

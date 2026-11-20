@@ -765,6 +765,10 @@ _CLASSIFIER_OUTCOMES = frozenset({Outcome.carrier_declined, Outcome.caller_hung_
 
 
 async def _complete(deps: Deps, state: CallState, body: CompleteIn) -> dict:
+    if state.status == CallStatus.CLOSED:
+        # Only /complete closes a call, so this one is finished: a retried or late /complete
+        # (past the replay window, or with another body) must not log a second completion.
+        return CompleteOut().model_dump()
     if state.status == CallStatus.BOOKED and not state.handoff_id:
         # The call ended between booking and transfer: the reservation still needs a rep.
         await _hand_off(deps, state, "Call ended before the transfer; confirm with the carrier.",
