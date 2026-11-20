@@ -13,7 +13,7 @@ This repository contains the **Carrier Sales API**: the service that holds every
 
 - Design: [`docs/superpowers/specs/2026-11-18-inbound-carrier-sales-design.md`](docs/superpowers/specs/2026-11-18-inbound-carrier-sales-design.md)
 - Build plans: [`docs/superpowers/plans/`](docs/superpowers/plans/)
-- Live: the API at `https://carrier-api-production-407540e8.up.railway.app`, and the voice agent's development web call at `https://platform.happyrobot.ai/deployments/development/vb0ad2bv5gz6` (HappyRobot sign-in). Workflow ids and as-built notes: [`happyrobot/README.md`](happyrobot/README.md).
+- Live: the API at `https://carrier-api-production-407540e8.up.railway.app`, and the voice agent's web calls (HappyRobot sign-in): production `https://platform.happyrobot.ai/deployments/vb0ad2bv5gz6`, development `https://platform.happyrobot.ai/deployments/development/vb0ad2bv5gz6`. Workflow ids and as-built notes: [`happyrobot/README.md`](happyrobot/README.md).
 
 ## Architecture
 
