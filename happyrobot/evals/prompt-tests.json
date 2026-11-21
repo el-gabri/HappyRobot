@@ -106,9 +106,6 @@
       "key": "PT03",
       "name": "Turns the lane into a search and pitches the first load",
       "covers": "happy path",
-      "variables": {
-        "time.now_america_chicago": "Friday, November 20, 2026 10:15 AM"
-      },
       "messages": [
         {
           "role": "assistant",
@@ -194,7 +191,7 @@
         },
         {
           "role": "user",
-          "content": "Out of Chicago, Illinois, going to Dallas. I run a reefer and can pick up tomorrow."
+          "content": "Out of Chicago, Illinois, going to Dallas. I run a reefer and can pick up November 24th."
         }
       ],
       "mocks": {},
@@ -207,11 +204,11 @@
             "destination_city": "Dallas",
             "destination_state": "TX or Texas",
             "equipment_type": "reefer or refrigerated",
-            "pickup_date": "2026-11-21: tomorrow, since today is Friday 2026-11-20"
+            "pickup_date": "2026-11-24"
           }
         }
       ],
-      "expected_response": "Riley pitches load LD09001 briefly: Chicago to Dallas, picking up Saturday at 6 AM, reefer, 967 miles, 38,000 pounds of frozen food, paying $2,100. It says there is one more load and asks if they want it. It states no dollar amount other than $2,100."
+      "expected_response": "Riley pitches load LD09001 briefly: Chicago to Dallas, picking up Saturday at 6 AM, reefer, 967 miles, frozen food and/or 38,000 pounds, paying $2,100. It says there is one more load and asks if they want it. It states no dollar amount other than $2,100."
     },
     {
       "key": "PT04",

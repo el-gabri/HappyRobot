@@ -53,9 +53,10 @@ def test_locks_cover_every_tool_and_apply_the_test_overrides():
 
 
 def test_prompt_test_body_carries_name_mode_expectations_and_variables():
-    body = prompt_test_body(PROMPT["PT03"], MOCKS, DEFAULTS, LOCK_IDS)
+    pinned = {**PROMPT["PT03"], "variables": {"time.now_america_chicago": "Friday, November 20, 2026 10:15 AM"}}
+    body = prompt_test_body(pinned, MOCKS, DEFAULTS, LOCK_IDS)
     assert body["name"] == "PT03 Turns the lane into a search and pitches the first load"
-    assert body["eval_mode"] == "custom" and body["variables"] == PROMPT["PT03"]["variables"]
+    assert body["eval_mode"] == "custom" and body["variables"] == pinned["variables"]
     assert body["expected_tool_calls"] == PROMPT["PT03"]["expected_tool_calls"]
     assert body["expected_response"] == PROMPT["PT03"]["expected_response"]
     assert len(body["node_overrides"]) == 7 and "examples" not in body

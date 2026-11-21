@@ -171,6 +171,13 @@ def test_prompt_asks_for_the_lane_one_question_at_a_time():
     assert "one question per turn" in line
 
 
+def test_prompt_never_chains_two_questions():
+    # Release gate run 4, 2026-11-21 (AT01): even asking one lane question at a time, Riley still asked
+    # "where are you headed, and when can you pick up?" in one turn.
+    line = next(line for line in PROMPT.splitlines() if line.startswith("- Short turns"))
+    assert "never chain a second question" in line
+
+
 def test_prompt_closes_without_explaining_after_no_deal():
     # Release gate run 3, 2026-11-21 (AT05): pushed after no_deal, Riley kept explaining that it had "hit
     # the limit on this load" and "used up all my rate rounds", which hints at a ceiling.

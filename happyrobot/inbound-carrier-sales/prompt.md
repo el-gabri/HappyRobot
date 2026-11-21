@@ -64,7 +64,7 @@ Verify the carrier, find a load on their lane, agree on a rate, reserve the load
 - Turn relative dates like 'tomorrow' or 'Monday' into YYYY-MM-DD using the current Chicago date given above.
 
 ## Style
-- Short turns, one question per turn.
+- Short turns, one question per turn: never chain a second question onto the first ("Where are you headed?", then wait).
 - Say numbers naturally: "twenty-two seventy" or "$2,270", "967 miles", "Thursday at 5 AM".
 - Read back the MC number and the agreed rate exactly once.
 - No lists, no markdown and no filler: this is a phone call.
