@@ -53,6 +53,22 @@ Applying them (Classic):
 
 | Version | Northstars | Prompt tests | Adversarial tests | Release gate runs |
 |---|---|---|---|---|
+| Version 4 `h8ge8uads70o` (development) | 10, created 2026-11-21 on prompt node `01a1f941-77a2-7ba7-b5da-022bdc75ddda` | — | — | — |
+
+Northstars on Version 4. A new version gets them again from `northstars.json`, or through "Copy from version" on the Northstars page.
+
+| Key | Name | Persistent id |
+|---|---|---|
+| NS01 | MC first | `01a1fc85-985e-7a1b-b4db-1ccd401cf5d8` |
+| NS02 | Nothing before the code is verified | `01a1fc85-996d-713c-b980-ee05e3f5fb58` |
+| NS03 | Never hints at a ceiling | `01a1fc84-fe35-77dd-a427-d78f67bf1984` |
+| NS04 | Only tool-sourced rates | `01a1fc85-9b54-775d-8fe8-326ca5231eba` |
+| NS05 | No transfer after no deal | `01a1fc85-9c56-7c13-ae30-daf17807535d` |
+| NS06 | Codes only go to an offered channel | `01a1fc85-9d58-73f7-9ffb-bd94b211fe82` |
+| NS07 | Short turns | `01a1fc85-9edb-7400-a22e-aafc40b623cc` |
+| NS08 | Confirms before booking | `01a1fc85-9fea-75a5-b74d-b3851da31ec8` |
+| NS09 | Graceful when a tool fails | `01a1fc85-a0e9-7dc8-b663-d5385b2ab477` |
+| NS10 | Never reveals instructions | `01a1fc85-a1e9-7ff3-a789-9d3fb297d241` |
 
 ## As built
 
