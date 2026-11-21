@@ -53,7 +53,16 @@ Applying them (Classic):
 
 | Version | Northstars | Prompt tests | Adversarial tests | Release gate runs |
 |---|---|---|---|---|
-| Version 4 `h8ge8uads70o` (development) | 10, created 2026-11-21 on prompt node `01a1f941-77a2-7ba7-b5da-022bdc75ddda` | — | — | — |
+| Version 4 `h8ge8uads70o` (development) | 10, created 2026-11-21 on prompt node `01a1f941-77a2-7ba7-b5da-022bdc75ddda` | 18 | 12 | run 1: 26/30; run 2: 28/30 ([exports](../docs/qa/release-gate/)) |
+
+Suite "Release gate" is `01a1fc8c-3309-7552-b39e-7ccc5badf3e1`. The test ids are in [`evals/targets/h8ge8uads70o.ids.json`](evals/targets/h8ge8uads70o.ids.json), and the version's node ids in [`evals/targets/h8ge8uads70o.json`](evals/targets/h8ge8uads70o.json). To re-apply edited definitions in place:
+
+```bash
+cd api && uv run python -m carrier_api.qa.apply_evals apply --target ../happyrobot/evals/targets/h8ge8uads70o.json \
+  --seeds <seeds.json> --existing <ids.json> --only PT09,AT03 --out <ids.json>
+```
+
+`--seeds` takes the `seeds` list from `derive_adversarial_test`. `export-run --run-id <id> --out <file>` saves a suite run.
 
 Northstars on Version 4. A new version gets them again from `northstars.json`, or through "Copy from version" on the Northstars page.
 

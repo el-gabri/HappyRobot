@@ -132,6 +132,14 @@ class PlatformClient:
     async def create_adversarial_test(self, body: dict) -> str:
         return (await self._send("POST", "/e2e-scenarios/", body))["scenario"]["id"]
 
+    async def update_prompt_test(self, test_id: str, body: dict) -> str:
+        await self._send("PATCH", f"/custom-evals/{test_id}", body)
+        return test_id
+
+    async def update_adversarial_test(self, test_id: str, body: dict) -> str:
+        await self._send("PATCH", f"/e2e-scenarios/{test_id}", body)
+        return test_id
+
     async def export_suite_run(self, run_id: str, out: Path) -> dict:
         result = await self._send("GET", f"/test-suites/runs/{run_id}")
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -148,11 +156,16 @@ async def _apply(args: argparse.Namespace, client: PlatformClient) -> dict[str, 
     mock_file = _load("tool-mocks.json")
     mocks, defaults = mock_file["mocks"], mock_file["defaults"]
     only = set(args.only.split(",")) if args.only else None
+    existing = json.loads(Path(args.existing).read_text(encoding="utf-8")) if args.existing else {}
     ids: dict[str, str] = {}
     for test in _load("prompt-tests.json")["prompt_tests"]:
         if only is None or test["key"] in only:
             body = prompt_test_body(test, mocks, defaults, target["locks"])
-            ids[test["key"]] = await client.create_prompt_test(target["prompt_node_id"], body)
+            if test["key"] in existing:
+                body["validation_version_id"] = target["version_id"]
+                ids[test["key"]] = await client.update_prompt_test(existing[test["key"]], body)
+            else:
+                ids[test["key"]] = await client.create_prompt_test(target["prompt_node_id"], body)
             print(f'{test["key"]}: {ids[test["key"]]}')
     adversarial = [t for t in _load("adversarial-tests.json")["adversarial_tests"] if only is None or t["key"] in only]
     if adversarial:
@@ -163,7 +176,10 @@ async def _apply(args: argparse.Namespace, client: PlatformClient) -> dict[str, 
                 agent_persistent_id=target["agent_persistent_id"], seeds=seeds, northstar_pids=target["northstars"],
                 validation_version_id=target["version_id"],
             )
-            ids[test["key"]] = await client.create_adversarial_test(body)
+            if test["key"] in existing:
+                ids[test["key"]] = await client.update_adversarial_test(existing[test["key"]], body)
+            else:
+                ids[test["key"]] = await client.create_adversarial_test(body)
             print(f'{test["key"]}: {ids[test["key"]]}')
     return ids
 
@@ -175,6 +191,7 @@ def _parser() -> argparse.ArgumentParser:
     apply.add_argument("--target", required=True)
     apply.add_argument("--seeds")
     apply.add_argument("--only", help="comma-separated keys, e.g. PT01,AT02")
+    apply.add_argument("--existing", help="ids file of tests already on the platform: these are updated in place")
     apply.add_argument("--out", required=True)
     export = sub.add_parser("export-run")
     export.add_argument("--run-id", required=True)

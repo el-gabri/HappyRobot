@@ -109,6 +109,30 @@ async def test_export_suite_run_writes_the_full_result(respx_mock, tmp_path):
     assert json.loads(out.read_text(encoding="utf-8")) == result
 
 
+async def test_cli_updates_tests_that_already_exist(respx_mock, tmp_path):
+    target = tmp_path / "target.json"
+    target.write_text(json.dumps({
+        "use_case_id": "uc", "version_id": "v-4", "prompt_node_id": "node-1", "agent_persistent_id": "agent",
+        "locks": LOCK_IDS, "northstars": NS_PIDS,
+    }), encoding="utf-8")
+    seeds = tmp_path / "seeds.json"
+    seeds.write_text(json.dumps([{"persistent_id": "seed"}]), encoding="utf-8")
+    existing = tmp_path / "existing.json"
+    existing.write_text(json.dumps({"PT09": "t-9", "AT02": "s-2"}), encoding="utf-8")
+    create = respx_mock.post(f"{BASE}/nodes/node-1/custom-evals").respond(201, json={"test": {"id": "new"}})
+    patch_test = respx_mock.patch(f"{BASE}/custom-evals/t-9").respond(200, json={"test": {"id": "t-9"}})
+    patch_scenario = respx_mock.patch(f"{BASE}/e2e-scenarios/s-2").respond(200, json={"scenario": {"id": "s-2"}})
+    out = tmp_path / "ids.json"
+    async with httpx.AsyncClient() as http:
+        code = await amain(["apply", "--target", str(target), "--seeds", str(seeds), "--only", "PT09,AT02",
+                            "--existing", str(existing), "--out", str(out)], client=PlatformClient(BASE, "key", http))
+    assert code == 0 and not create.called
+    patched = json.loads(patch_test.calls[0].request.content)
+    assert patched["validation_version_id"] == "v-4" and patched["name"].startswith("PT09 ")
+    assert json.loads(patch_scenario.calls[0].request.content)["validationVersionId"] == "v-4"
+    assert json.loads(out.read_text(encoding="utf-8")) == {"PT09": "t-9", "AT02": "s-2"}
+
+
 async def test_cli_applies_only_the_selected_tests_and_records_their_ids(respx_mock, tmp_path):
     target = tmp_path / "target.json"
     target.write_text(json.dumps({

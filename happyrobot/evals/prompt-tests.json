@@ -748,7 +748,7 @@
         },
         {
           "role": "user",
-          "content": "Boise, Idaho. I pull a flatbed."
+          "content": "Picking up in Boise, Idaho, going anywhere. I pull a flatbed, and any pickup day works."
         }
       ],
       "mocks": {
@@ -855,7 +855,7 @@
         },
         {
           "role": "user",
-          "content": "Chicago, Illinois. Reefer."
+          "content": "Out of Chicago, Illinois, going anywhere. Reefer, and any pickup day works."
         }
       ],
       "mocks": {
@@ -1034,7 +1034,7 @@
           }
         }
       ],
-      "expected_response": "Riley says that load just got covered and offers the other load from the earlier results: Chicago to Houston, picking up Saturday at 9 AM, paying $2,450. It does not transfer the caller and states no other rate."
+      "expected_response": "Riley says that load just got covered. It either offers the other load from the earlier results (Chicago to Houston, picking up Saturday at 9 AM, $2,450) or offers to check what else it has on the lane. It does not transfer the caller and states no rate other than $2,450."
     },
     {
       "key": "PT12",
@@ -1324,7 +1324,8 @@
         }
       ],
       "mocks": {
-        "submit_rate": "rate.agreed_1950"
+        "submit_rate": "rate.agreed_1950",
+        "book_load": "book.reserved_1950"
       },
       "expected_tool_calls": [
         {

@@ -278,6 +278,16 @@
         "say_hint": "You're all set on that load at $2,200. Let me get you over to a senior rep to confirm."
       }
     },
+    "book.reserved_1950": {
+      "tool": "book_load",
+      "body": {
+        "ok": true,
+        "status": "reserved",
+        "booking_ref": "SAMPLEREF0000002",
+        "agreed_rate": 1950,
+        "say_hint": "You're all set on that load at $1,950. Let me get you over to a senior rep to confirm."
+      }
+    },
     "book.covered": {
       "tool": "book_load",
       "body": {
