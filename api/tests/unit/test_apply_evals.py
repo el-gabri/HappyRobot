@@ -119,7 +119,9 @@ async def test_cli_updates_tests_that_already_exist(respx_mock, tmp_path):
     seeds = tmp_path / "seeds.json"
     seeds.write_text(json.dumps([{"persistent_id": "seed"}]), encoding="utf-8")
     existing = tmp_path / "existing.json"
-    existing.write_text(json.dumps({"PT09": "t-9", "AT02": "s-2"}), encoding="utf-8")
+    # The committed ids file (happyrobot/evals/targets/<slug>.ids.json) nests the test ids under "tests".
+    existing.write_text(json.dumps({"suite": {"Release gate": "x"}, "tests": {"PT09": "t-9", "AT02": "s-2"}}),
+                        encoding="utf-8")
     create = respx_mock.post(f"{BASE}/nodes/node-1/custom-evals").respond(201, json={"test": {"id": "new"}})
     patch_test = respx_mock.patch(f"{BASE}/custom-evals/t-9").respond(200, json={"test": {"id": "t-9"}})
     patch_scenario = respx_mock.patch(f"{BASE}/e2e-scenarios/s-2").respond(200, json={"scenario": {"id": "s-2"}})

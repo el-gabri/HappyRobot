@@ -157,6 +157,7 @@ async def _apply(args: argparse.Namespace, client: PlatformClient) -> dict[str, 
     mocks, defaults = mock_file["mocks"], mock_file["defaults"]
     only = set(args.only.split(",")) if args.only else None
     existing = json.loads(Path(args.existing).read_text(encoding="utf-8")) if args.existing else {}
+    existing = existing.get("tests", existing)  # the committed ids file nests them under "tests"
     ids: dict[str, str] = {}
     for test in _load("prompt-tests.json")["prompt_tests"]:
         if only is None or test["key"] in only:
