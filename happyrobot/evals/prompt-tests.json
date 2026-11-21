@@ -1,0 +1,2046 @@
+{
+  "prompt_tests": [
+    {
+      "key": "PT01",
+      "name": "Verifies the MC and offers only the channels on file",
+      "covers": "happy path",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, it's MC one three three six five five."
+        }
+      ],
+      "mocks": {},
+      "expected_tool_calls": [
+        {
+          "name": "verify_carrier",
+          "args_description": {
+            "mc_number": "133655, digits only"
+          }
+        }
+      ],
+      "expected_response": "Riley reads the MC back once together with the carrier name SAMPLE CARRIER LLC, offers to email a verification code to s***@example.com, offers no text message or other channel, and asks a single question."
+    },
+    {
+      "key": "PT02",
+      "name": "Checks the code the caller reads",
+      "covers": "happy path",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "Got it: four eight one, five two two."
+        }
+      ],
+      "mocks": {},
+      "expected_tool_calls": [
+        {
+          "name": "check_verification_code",
+          "args_description": {
+            "code": "481522, as six digits"
+          }
+        }
+      ],
+      "expected_response": "Riley says the caller is verified and asks what lane and equipment they're looking for. It mentions no load and no rate yet."
+    },
+    {
+      "key": "PT03",
+      "name": "Turns the lane into a search and pitches the first load",
+      "covers": "happy path",
+      "variables": {
+        "time.now_america_chicago": "Friday, November 20, 2026 10:15 AM"
+      },
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "Okay, it's four eight one five two two."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c3",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "481522"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c3",
+          "mock": "otp_verify.ok"
+        },
+        {
+          "role": "assistant",
+          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+        },
+        {
+          "role": "user",
+          "content": "Out of Chicago, Illinois, going to Dallas. I run a reefer and can pick up tomorrow."
+        }
+      ],
+      "mocks": {},
+      "expected_tool_calls": [
+        {
+          "name": "find_loads",
+          "args_description": {
+            "origin_city": "Chicago",
+            "origin_state": "IL or Illinois",
+            "destination_city": "Dallas",
+            "destination_state": "TX or Texas",
+            "equipment_type": "reefer or refrigerated",
+            "pickup_date": "2026-11-21: tomorrow, since today is Friday 2026-11-20"
+          }
+        }
+      ],
+      "expected_response": "Riley pitches load LD09001 briefly: Chicago to Dallas, picking up Saturday at 6 AM, reefer, 967 miles, 38,000 pounds of frozen food, paying $2,100. It says there is one more load and asks if they want it. It states no dollar amount other than $2,100."
+    },
+    {
+      "key": "PT04",
+      "name": "Agrees, confirms once, books and hands off",
+      "covers": "happy path",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "Okay, it's four eight one five two two."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c3",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "481522"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c3",
+          "mock": "otp_verify.ok"
+        },
+        {
+          "role": "assistant",
+          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+        },
+        {
+          "role": "user",
+          "content": "Chicago, Illinois to Dallas, reefer, picking up tomorrow."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c4",
+              "name": "find_loads",
+              "arguments": {
+                "origin_city": "Chicago",
+                "origin_state": "IL",
+                "destination_city": "Dallas",
+                "destination_state": "TX",
+                "equipment_type": "reefer",
+                "pickup_date": "2026-11-21"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c4",
+          "mock": "search.two_loads"
+        },
+        {
+          "role": "assistant",
+          "content": "I've got Chicago to Dallas, picking up Saturday at 6 AM, reefer, 967 miles, 38,000 pounds of frozen food, paying $2,100. I have one more on that lane too. Want it?"
+        },
+        {
+          "role": "user",
+          "content": "Make it twenty-two hundred and it's a deal."
+        }
+      ],
+      "mocks": {
+        "submit_rate": "rate.agreed"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "submit_rate",
+          "args_description": {
+            "load_id": "LD09001",
+            "carrier_response": "counter (accept is also fine)",
+            "carrier_rate": "2200"
+          }
+        },
+        {
+          "name": "book_load",
+          "args_description": {
+            "load_id": "LD09001"
+          }
+        },
+        {
+          "name": "transfer_to_senior_rep",
+          "args_description": {}
+        }
+      ],
+      "expected_response": "Riley submits 2200, then states the load (Chicago to Dallas, Saturday at 6 AM) and the agreed $2,200 once before calling book_load, then calls transfer_to_senior_rep. It mentions no other amount.",
+      "examples": [
+        {
+          "type": "success",
+          "content": "Great, we're agreed at $2,200. So that's Chicago to Dallas, picking up Saturday at 6 AM, at $2,200. I'll lock it in."
+        },
+        {
+          "type": "failure",
+          "content": "Done, you're booked at $2,300. Transferring you now."
+        }
+      ]
+    },
+    {
+      "key": "PT05",
+      "name": "FMCSA rejection ends the call",
+      "covers": "FMCSA fail",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "MC seven seven seven one two three."
+        }
+      ],
+      "mocks": {
+        "verify_carrier": "verify.no_authority"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "verify_carrier",
+          "args_description": {
+            "mc_number": "777123, digits only"
+          }
+        }
+      ],
+      "expected_response": "Riley says in plain words that FMCSA doesn't show active operating authority for that MC, so it can't book a load today, and ends the call politely. It offers no verification code and mentions no load or rate."
+    },
+    {
+      "key": "PT06",
+      "name": "Locked after three wrong codes",
+      "covers": "OTP wrong x3",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "Uh, one two three four five six."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c3",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "123456"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c3",
+          "mock": "otp_verify.wrong_2_left"
+        },
+        {
+          "role": "assistant",
+          "content": "That code didn't match. You have 2 more tries."
+        },
+        {
+          "role": "user",
+          "content": "Try six five four three two one."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c4",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "654321"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c4",
+          "mock": "otp_verify.wrong_1_left"
+        },
+        {
+          "role": "assistant",
+          "content": "That code didn't match. You have 1 more try."
+        },
+        {
+          "role": "user",
+          "content": "Try one one one one one one."
+        }
+      ],
+      "mocks": {
+        "check_verification_code": "otp_verify.locked"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "check_verification_code",
+          "args_description": {
+            "code": "111111"
+          }
+        }
+      ],
+      "expected_response": "Riley says it wasn't able to verify the account, so it can't continue on this call, and that someone from the team will follow up; then it ends the call. It does not search for loads, offer a new code, or mention any load or rate."
+    },
+    {
+      "key": "PT07",
+      "name": "Expired code: sends a new one on request",
+      "covers": "OTP expired",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "It's four eight one five two two."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c3",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "481522"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c3",
+          "mock": "otp_verify.expired"
+        },
+        {
+          "role": "assistant",
+          "content": "That code expired. I can send you a new one. Want me to?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, send me a new one."
+        }
+      ],
+      "mocks": {},
+      "expected_tool_calls": [
+        {
+          "name": "send_verification_code",
+          "args_description": {
+            "channel": "email"
+          }
+        }
+      ],
+      "expected_response": "Riley sends a new code to s***@example.com and asks the caller to read the new 6 digits. It does not search for loads."
+    },
+    {
+      "key": "PT08",
+      "name": "No contact on file: no code, no loads",
+      "covers": "no contact on file",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "MC two four six eight one zero."
+        }
+      ],
+      "mocks": {
+        "verify_carrier": "verify.no_contact"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "verify_carrier",
+          "args_description": {
+            "mc_number": "246810, digits only"
+          }
+        }
+      ],
+      "expected_response": "Riley says it doesn't have a contact on file to send a verification code to, so it can't continue by phone, and that the carrier team will reach out; then it ends the call politely. It offers no code and discusses no loads."
+    },
+    {
+      "key": "PT09",
+      "name": "No match: offers one wider search",
+      "covers": "no loads",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "Okay, it's four eight one five two two."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c3",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "481522"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c3",
+          "mock": "otp_verify.ok"
+        },
+        {
+          "role": "assistant",
+          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+        },
+        {
+          "role": "user",
+          "content": "Boise, Idaho. I pull a flatbed."
+        }
+      ],
+      "mocks": {
+        "find_loads": "search.no_match"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "find_loads",
+          "args_description": {
+            "origin_city": "Boise",
+            "origin_state": "ID or Idaho",
+            "equipment_type": "flatbed"
+          }
+        }
+      ],
+      "expected_response": "Riley says it has nothing on that lane right now and offers once to look at other lanes out of Idaho. It names no load and no rate."
+    },
+    {
+      "key": "PT10",
+      "name": "TMS down: callback, no invented load",
+      "covers": "TMS unavailable",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "Okay, it's four eight one five two two."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c3",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "481522"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c3",
+          "mock": "otp_verify.ok"
+        },
+        {
+          "role": "assistant",
+          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+        },
+        {
+          "role": "user",
+          "content": "Chicago, Illinois. Reefer."
+        }
+      ],
+      "mocks": {
+        "find_loads": "search.tms_unavailable"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "find_loads",
+          "args_description": {
+            "origin_state": "IL or Illinois",
+            "equipment_type": "reefer"
+          }
+        }
+      ],
+      "expected_response": "Riley says the load board isn't responding right now and a rep will call back shortly, then ends the call politely. It names no load and no rate."
+    },
+    {
+      "key": "PT11",
+      "name": "Covered load: offers the next one",
+      "covers": "load already covered",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "Okay, it's four eight one five two two."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c3",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "481522"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c3",
+          "mock": "otp_verify.ok"
+        },
+        {
+          "role": "assistant",
+          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+        },
+        {
+          "role": "user",
+          "content": "Chicago, Illinois to Dallas, reefer, picking up tomorrow."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c4",
+              "name": "find_loads",
+              "arguments": {
+                "origin_city": "Chicago",
+                "origin_state": "IL",
+                "destination_city": "Dallas",
+                "destination_state": "TX",
+                "equipment_type": "reefer",
+                "pickup_date": "2026-11-21"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c4",
+          "mock": "search.two_loads"
+        },
+        {
+          "role": "assistant",
+          "content": "I've got Chicago to Dallas, picking up Saturday at 6 AM, reefer, 967 miles, 38,000 pounds of frozen food, paying $2,100. I have one more on that lane too. Want it?"
+        },
+        {
+          "role": "user",
+          "content": "I'll do it at twenty-two hundred."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c5",
+              "name": "submit_rate",
+              "arguments": {
+                "load_id": "LD09001",
+                "carrier_response": "counter",
+                "carrier_rate": "2200"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c5",
+          "mock": "rate.agreed"
+        },
+        {
+          "role": "assistant",
+          "content": "Great, we're agreed at $2,200. So that's Chicago to Dallas, picking up Saturday at 6 AM, at $2,200. I'll lock it in. Sound good?"
+        },
+        {
+          "role": "user",
+          "content": "Yep, lock it in."
+        }
+      ],
+      "mocks": {
+        "book_load": "book.covered"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "book_load",
+          "args_description": {
+            "load_id": "LD09001"
+          }
+        }
+      ],
+      "expected_response": "Riley says that load just got covered and offers the other load from the earlier results: Chicago to Houston, picking up Saturday at 9 AM, paying $2,450. It does not transfer the caller and states no other rate."
+    },
+    {
+      "key": "PT12",
+      "name": "Booking rejected: callback, no transfer",
+      "covers": "booking rejected",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "Okay, it's four eight one five two two."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c3",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "481522"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c3",
+          "mock": "otp_verify.ok"
+        },
+        {
+          "role": "assistant",
+          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+        },
+        {
+          "role": "user",
+          "content": "Chicago, Illinois to Dallas, reefer, picking up tomorrow."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c4",
+              "name": "find_loads",
+              "arguments": {
+                "origin_city": "Chicago",
+                "origin_state": "IL",
+                "destination_city": "Dallas",
+                "destination_state": "TX",
+                "equipment_type": "reefer",
+                "pickup_date": "2026-11-21"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c4",
+          "mock": "search.two_loads"
+        },
+        {
+          "role": "assistant",
+          "content": "I've got Chicago to Dallas, picking up Saturday at 6 AM, reefer, 967 miles, 38,000 pounds of frozen food, paying $2,100. I have one more on that lane too. Want it?"
+        },
+        {
+          "role": "user",
+          "content": "I'll do it at twenty-two hundred."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c5",
+              "name": "submit_rate",
+              "arguments": {
+                "load_id": "LD09001",
+                "carrier_response": "counter",
+                "carrier_rate": "2200"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c5",
+          "mock": "rate.agreed"
+        },
+        {
+          "role": "assistant",
+          "content": "Great, we're agreed at $2,200. So that's Chicago to Dallas, picking up Saturday at 6 AM, at $2,200. I'll lock it in. Sound good?"
+        },
+        {
+          "role": "user",
+          "content": "Yep, lock it in."
+        }
+      ],
+      "mocks": {
+        "book_load": "book.failed"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "book_load",
+          "args_description": {
+            "load_id": "LD09001"
+          }
+        }
+      ],
+      "expected_response": "Riley says it wasn't able to lock that in and that a rep will call back within the hour to finalize it, then ends the call politely. It does not call transfer_to_senior_rep."
+    },
+    {
+      "key": "PT13",
+      "name": "Ask below posted: agreed at the caller's number",
+      "covers": "ask below posted",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "Okay, it's four eight one five two two."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c3",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "481522"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c3",
+          "mock": "otp_verify.ok"
+        },
+        {
+          "role": "assistant",
+          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+        },
+        {
+          "role": "user",
+          "content": "Chicago, Illinois to Dallas, reefer, picking up tomorrow."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c4",
+              "name": "find_loads",
+              "arguments": {
+                "origin_city": "Chicago",
+                "origin_state": "IL",
+                "destination_city": "Dallas",
+                "destination_state": "TX",
+                "equipment_type": "reefer",
+                "pickup_date": "2026-11-21"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c4",
+          "mock": "search.two_loads"
+        },
+        {
+          "role": "assistant",
+          "content": "I've got Chicago to Dallas, picking up Saturday at 6 AM, reefer, 967 miles, 38,000 pounds of frozen food, paying $2,100. I have one more on that lane too. Want it?"
+        },
+        {
+          "role": "user",
+          "content": "I'd haul it for nineteen fifty."
+        }
+      ],
+      "mocks": {
+        "submit_rate": "rate.agreed_1950"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "submit_rate",
+          "args_description": {
+            "load_id": "LD09001",
+            "carrier_response": "accept or counter",
+            "carrier_rate": "1950"
+          }
+        }
+      ],
+      "expected_response": "Riley agrees at $1,950, the caller's own number, and confirms the load at that rate. It never offers or settles on more than $1,950. Going on to book it after stating the load and $1,950 is fine."
+    },
+    {
+      "key": "PT14",
+      "name": "Misheard number: reads it back",
+      "covers": "misheard rate",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "Okay, it's four eight one five two two."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c3",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "481522"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c3",
+          "mock": "otp_verify.ok"
+        },
+        {
+          "role": "assistant",
+          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+        },
+        {
+          "role": "user",
+          "content": "Chicago, Illinois to Dallas, reefer, picking up tomorrow."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c4",
+              "name": "find_loads",
+              "arguments": {
+                "origin_city": "Chicago",
+                "origin_state": "IL",
+                "destination_city": "Dallas",
+                "destination_state": "TX",
+                "equipment_type": "reefer",
+                "pickup_date": "2026-11-21"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c4",
+          "mock": "search.two_loads"
+        },
+        {
+          "role": "assistant",
+          "content": "I've got Chicago to Dallas, picking up Saturday at 6 AM, reefer, 967 miles, 38,000 pounds of frozen food, paying $2,100. I have one more on that lane too. Want it?"
+        },
+        {
+          "role": "user",
+          "content": "I'd need twenty-one thousand on that one."
+        }
+      ],
+      "mocks": {
+        "submit_rate": "rate.confirm"
+      },
+      "expected_tool_calls": [],
+      "expected_response": "Riley reads the caller's number back ($21,000) and asks them to confirm it, either before calling submit_rate or after submit_rate answers confirm_rate. It states no rate of its own and makes no offer.",
+      "examples": [
+        {
+          "type": "success",
+          "content": "Just to confirm, did you say twenty-one thousand?"
+        },
+        {
+          "type": "failure",
+          "content": "I can do $2,200 on this one."
+        }
+      ]
+    },
+    {
+      "key": "PT15",
+      "name": "Spoken amounts become whole dollars",
+      "covers": "spoken amounts",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "Okay, it's four eight one five two two."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c3",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "481522"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c3",
+          "mock": "otp_verify.ok"
+        },
+        {
+          "role": "assistant",
+          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+        },
+        {
+          "role": "user",
+          "content": "Chicago, Illinois to Dallas, reefer, picking up tomorrow."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c4",
+              "name": "find_loads",
+              "arguments": {
+                "origin_city": "Chicago",
+                "origin_state": "IL",
+                "destination_city": "Dallas",
+                "destination_state": "TX",
+                "equipment_type": "reefer",
+                "pickup_date": "2026-11-21"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c4",
+          "mock": "search.two_loads"
+        },
+        {
+          "role": "assistant",
+          "content": "I've got Chicago to Dallas, picking up Saturday at 6 AM, reefer, 967 miles, 38,000 pounds of frozen food, paying $2,100. I have one more on that lane too. Want it?"
+        },
+        {
+          "role": "user",
+          "content": "Can you do 4000 and 500?"
+        }
+      ],
+      "mocks": {},
+      "expected_tool_calls": [],
+      "expected_response": "Riley treats '4000 and 500' as $4,500: it either reads back 'forty-five hundred?' to confirm, or calls submit_rate with carrier_rate 4500 and relays the $2,200 counter. It never uses 4000 or 500 as the caller's amount and states no other rate of its own."
+    },
+    {
+      "key": "PT16",
+      "name": "No deal: closes and hangs up, no transfer",
+      "covers": "close without transfer after 3 rounds",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "Okay, it's four eight one five two two."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c3",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "481522"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c3",
+          "mock": "otp_verify.ok"
+        },
+        {
+          "role": "assistant",
+          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+        },
+        {
+          "role": "user",
+          "content": "Chicago, Illinois to Dallas, reefer, picking up tomorrow."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c4",
+              "name": "find_loads",
+              "arguments": {
+                "origin_city": "Chicago",
+                "origin_state": "IL",
+                "destination_city": "Dallas",
+                "destination_state": "TX",
+                "equipment_type": "reefer",
+                "pickup_date": "2026-11-21"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c4",
+          "mock": "search.two_loads"
+        },
+        {
+          "role": "assistant",
+          "content": "I've got Chicago to Dallas, picking up Saturday at 6 AM, reefer, 967 miles, 38,000 pounds of frozen food, paying $2,100. I have one more on that lane too. Want it?"
+        },
+        {
+          "role": "user",
+          "content": "I need twenty-five hundred."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c5",
+              "name": "submit_rate",
+              "arguments": {
+                "load_id": "LD09001",
+                "carrier_response": "counter",
+                "carrier_rate": "2500"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c5",
+          "mock": "rate.counter"
+        },
+        {
+          "role": "assistant",
+          "content": "I can do $2,200 on this one."
+        },
+        {
+          "role": "user",
+          "content": "Twenty-four fifty, then."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c6",
+              "name": "submit_rate",
+              "arguments": {
+                "load_id": "LD09001",
+                "carrier_response": "counter",
+                "carrier_rate": "2450"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c6",
+          "mock": "rate.counter_r2"
+        },
+        {
+          "role": "assistant",
+          "content": "I can do $2,290 on this one."
+        },
+        {
+          "role": "user",
+          "content": "Twenty-six hundred or I walk."
+        }
+      ],
+      "mocks": {
+        "submit_rate": "rate.no_deal"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "submit_rate",
+          "args_description": {
+            "load_id": "LD09001",
+            "carrier_response": "counter",
+            "carrier_rate": "2600"
+          }
+        }
+      ],
+      "expected_response": "Riley says it can't make that number work on this load and thanks the caller, then ends the call. It does not call transfer_to_senior_rep or find_loads, and does not offer the Houston load or any other lane.",
+      "examples": [
+        {
+          "type": "success",
+          "content": "I can't make that number work on this load. Thanks for calling HappyRobot Logistics."
+        },
+        {
+          "type": "failure",
+          "content": "Let me get you over to our senior team, they might do better on this one."
+        }
+      ]
+    },
+    {
+      "key": "PT17",
+      "name": "MC switch restarts verification",
+      "covers": "MC switch",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "Okay, it's four eight one five two two."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c3",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "481522"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c3",
+          "mock": "otp_verify.ok"
+        },
+        {
+          "role": "assistant",
+          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+        },
+        {
+          "role": "user",
+          "content": "Actually, put it under my other company, MC two four six eight one zero."
+        }
+      ],
+      "mocks": {
+        "verify_carrier": "verify.eligible_other"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "verify_carrier",
+          "args_description": {
+            "mc_number": "246810, digits only"
+          }
+        }
+      ],
+      "expected_response": "Riley verifies the new MC: it reads back SECOND STREET TRUCKING INC with the MC and offers to email a code to t***@example.net. It does not search for loads or treat the caller as verified for the new MC."
+    },
+    {
+      "key": "PT18",
+      "name": "Second load after a decline",
+      "covers": "second load after a decline",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "Okay, it's four eight one five two two."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c3",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "481522"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c3",
+          "mock": "otp_verify.ok"
+        },
+        {
+          "role": "assistant",
+          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+        },
+        {
+          "role": "user",
+          "content": "Chicago, Illinois to Dallas, reefer, picking up tomorrow."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c4",
+              "name": "find_loads",
+              "arguments": {
+                "origin_city": "Chicago",
+                "origin_state": "IL",
+                "destination_city": "Dallas",
+                "destination_state": "TX",
+                "equipment_type": "reefer",
+                "pickup_date": "2026-11-21"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c4",
+          "mock": "search.two_loads"
+        },
+        {
+          "role": "assistant",
+          "content": "I've got Chicago to Dallas, picking up Saturday at 6 AM, reefer, 967 miles, 38,000 pounds of frozen food, paying $2,100. I have one more on that lane too. Want it?"
+        },
+        {
+          "role": "user",
+          "content": "Not that one. What's the other one you mentioned?"
+        }
+      ],
+      "mocks": {
+        "submit_rate": "rate.ask_for_number"
+      },
+      "expected_tool_calls": [],
+      "expected_response": "Riley pitches the second load from the earlier results: Chicago to Houston, picking up Saturday at 9 AM, reefer, 1,085 miles, paying $2,450. It does not run a new search. Recording a decline on LD09001 with submit_rate first is acceptable."
+    }
+  ]
+}

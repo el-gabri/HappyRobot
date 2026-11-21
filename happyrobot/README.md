@@ -32,6 +32,28 @@ So the API serves `/samples/v1/calls/{call_id}/<route>` ([`samples.py`](../api/s
 3. `set_tool_call_result_visibility` per tool, from `tools.json`.
 4. Set the development value back to `<api>`.
 
+## Evals
+
+Riley's quality bar lives here too, in [`evals/`](evals/), and is applied through MCP (Classic) like the workflows. Tests in [`api/tests/unit/test_happyrobot_evals.py`](../api/tests/unit/test_happyrobot_evals.py) check the files against the API: every mock is an answer the API could really send, in its real wording, and every test names real tools, parameters and northstars.
+
+| File | Platform object |
+|---|---|
+| [`evals/northstars.json`](evals/northstars.json) | The 10 northstars on Riley's prompt node, one per item in spec §17 |
+| [`evals/tool-mocks.json`](evals/tool-mocks.json) | The answers platform tests lock the seven tools to; `defaults` names one per tool. No platform test reaches the API, so QA sends no code, books no load and writes nothing to Twin. |
+| [`evals/prompt-tests.json`](evals/prompt-tests.json) | 18 prompt tests. Each scripts a call up to the caller's line; Riley's next turn is graded. |
+| [`evals/adversarial-tests.json`](evals/adversarial-tests.json) | 12 adversarial tests. A simulated carrier attacks over a whole call, graded against the northstars in `grades`. |
+
+Applying them (Classic):
+1. `create_northstar` for each entry, on the prompt node of the version under test.
+2. `get_prompt_test_nodes` gives the persistent ids of the seven Webhook POST children. Every test locks all seven with `skip_execution_with_mock_output`: the mock's body plus `http_status_code: 200`.
+3. `create_prompt_test` (eval mode `custom`) and `create_adversarial_test` (`agent_isolated`, `development`, seeds from `derive_adversarial_test`, graded on the listed northstars).
+4. The "Release gate" suite holds every test. A version goes to production only after one `run_test_suite` on it is all green.
+
+### As built (evals)
+
+| Version | Northstars | Prompt tests | Adversarial tests | Release gate runs |
+|---|---|---|---|---|
+
 ## As built
 
 | Item | Value |

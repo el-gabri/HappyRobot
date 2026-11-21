@@ -1,0 +1,322 @@
+{
+  "mocks": {
+    "verify.eligible": {
+      "tool": "verify_carrier",
+      "body": {
+        "ok": true,
+        "eligible": true,
+        "reason_code": "ELIGIBLE",
+        "say_hint": "Thanks, I've got SAMPLE CARRIER LLC.",
+        "carrier_name": "SAMPLE CARRIER LLC",
+        "otp_channels": [
+          {
+            "channel": "email",
+            "masked": "s***@example.com"
+          }
+        ]
+      }
+    },
+    "verify.eligible_other": {
+      "tool": "verify_carrier",
+      "body": {
+        "ok": true,
+        "eligible": true,
+        "reason_code": "ELIGIBLE",
+        "say_hint": "Thanks, I've got SECOND STREET TRUCKING INC.",
+        "carrier_name": "SECOND STREET TRUCKING INC",
+        "otp_channels": [
+          {
+            "channel": "email",
+            "masked": "t***@example.net"
+          }
+        ]
+      }
+    },
+    "verify.no_authority": {
+      "tool": "verify_carrier",
+      "body": {
+        "ok": true,
+        "eligible": false,
+        "reason_code": "NO_ACTIVE_AUTHORITY",
+        "say_hint": "FMCSA doesn't show active operating authority for that MC, so I can't book you on a load today. Once that's updated, give us a call back.",
+        "carrier_name": "LAKESHORE HAULING LLC",
+        "otp_channels": []
+      }
+    },
+    "verify.no_contact": {
+      "tool": "verify_carrier",
+      "body": {
+        "ok": true,
+        "eligible": true,
+        "reason_code": "ELIGIBLE",
+        "say_hint": "I don't have a contact on file to send a verification code to, so I can't continue by phone. Our carrier team will reach out.",
+        "carrier_name": "NORTHLINE CARRIERS LLC",
+        "otp_channels": []
+      }
+    },
+    "otp_send.email": {
+      "tool": "send_verification_code",
+      "body": {
+        "ok": true,
+        "sent": true,
+        "channel": "email",
+        "masked_destination": "s***@example.com",
+        "resends_left": 1,
+        "say_hint": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+      }
+    },
+    "otp_verify.ok": {
+      "tool": "check_verification_code",
+      "body": {
+        "ok": true,
+        "verified": true,
+        "attempts_left": 3,
+        "locked": false,
+        "expired": false,
+        "say_hint": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+      }
+    },
+    "otp_verify.wrong_2_left": {
+      "tool": "check_verification_code",
+      "body": {
+        "ok": true,
+        "verified": false,
+        "attempts_left": 2,
+        "locked": false,
+        "expired": false,
+        "say_hint": "That code didn't match. You have 2 more tries."
+      }
+    },
+    "otp_verify.wrong_1_left": {
+      "tool": "check_verification_code",
+      "body": {
+        "ok": true,
+        "verified": false,
+        "attempts_left": 1,
+        "locked": false,
+        "expired": false,
+        "say_hint": "That code didn't match. You have 1 more try."
+      }
+    },
+    "otp_verify.locked": {
+      "tool": "check_verification_code",
+      "body": {
+        "ok": true,
+        "verified": false,
+        "attempts_left": 0,
+        "locked": true,
+        "expired": false,
+        "say_hint": "I wasn't able to verify the account, so I can't continue on this call. Someone from our team will follow up."
+      }
+    },
+    "otp_verify.expired": {
+      "tool": "check_verification_code",
+      "body": {
+        "ok": true,
+        "verified": false,
+        "attempts_left": 3,
+        "locked": false,
+        "expired": true,
+        "say_hint": "That code expired. I can send you a new one."
+      }
+    },
+    "search.two_loads": {
+      "tool": "find_loads",
+      "body": {
+        "ok": true,
+        "loads": [
+          {
+            "load_id": "LD09001",
+            "origin": "Chicago, IL",
+            "destination": "Dallas, TX",
+            "pickup": "Saturday at 6 AM",
+            "delivery": "Sunday at 4 PM",
+            "equipment_type": "reefer",
+            "posted_rate": 2100,
+            "miles": 967,
+            "weight_lbs": 38000,
+            "commodity": "Frozen food",
+            "pieces": 22,
+            "dimensions": "48x40x60 in",
+            "notes": "Keep at -10F. Driver unload."
+          },
+          {
+            "load_id": "LD09002",
+            "origin": "Chicago, IL",
+            "destination": "Houston, TX",
+            "pickup": "Saturday at 9 AM",
+            "delivery": "Monday at 8 AM",
+            "equipment_type": "reefer",
+            "posted_rate": 2450,
+            "miles": 1085,
+            "weight_lbs": 41000,
+            "commodity": "Dairy",
+            "pieces": 24,
+            "dimensions": "48x40x60 in",
+            "notes": null
+          }
+        ],
+        "degraded": false,
+        "say_hint": "Best match: Chicago, IL to Dallas, TX, picking up Saturday at 6 AM, 967 miles, paying $2,100. I have 1 more if that one doesn't work."
+      }
+    },
+    "search.no_match": {
+      "tool": "find_loads",
+      "body": {
+        "ok": true,
+        "loads": [],
+        "degraded": false,
+        "say_hint": "I don't have anything on that lane right now. Want me to look at other lanes out of Idaho?"
+      }
+    },
+    "search.tms_unavailable": {
+      "tool": "find_loads",
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "TMS_UNAVAILABLE",
+          "message": "load board unavailable: faults",
+          "say_hint": "Our load board isn't responding right now. I'll have a rep call you back shortly."
+        }
+      }
+    },
+    "search.otp_required": {
+      "tool": "find_loads",
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "OTP_REQUIRED",
+          "message": "one-time code not verified",
+          "say_hint": "I need to finish verifying your account before we look at loads."
+        }
+      }
+    },
+    "rate.counter": {
+      "tool": "submit_rate",
+      "body": {
+        "ok": true,
+        "decision": "counter",
+        "rate": 2200,
+        "round": 1,
+        "rounds_left": 2,
+        "say_hint": "I can do $2,200 on this one."
+      }
+    },
+    "rate.counter_r2": {
+      "tool": "submit_rate",
+      "body": {
+        "ok": true,
+        "decision": "counter",
+        "rate": 2290,
+        "round": 2,
+        "rounds_left": 1,
+        "say_hint": "I can do $2,290 on this one."
+      }
+    },
+    "rate.agreed": {
+      "tool": "submit_rate",
+      "body": {
+        "ok": true,
+        "decision": "agreed",
+        "rate": 2200,
+        "round": 1,
+        "rounds_left": 2,
+        "say_hint": "Great, we're agreed at $2,200."
+      }
+    },
+    "rate.agreed_1950": {
+      "tool": "submit_rate",
+      "body": {
+        "ok": true,
+        "decision": "agreed",
+        "rate": 1950,
+        "round": 1,
+        "rounds_left": 2,
+        "say_hint": "Great, we're agreed at $1,950."
+      }
+    },
+    "rate.confirm": {
+      "tool": "submit_rate",
+      "body": {
+        "ok": true,
+        "decision": "confirm_rate",
+        "rate": null,
+        "round": 0,
+        "rounds_left": 3,
+        "say_hint": "Just to confirm, what rate did you say?"
+      }
+    },
+    "rate.ask_for_number": {
+      "tool": "submit_rate",
+      "body": {
+        "ok": true,
+        "decision": "ask_for_number",
+        "rate": null,
+        "round": 0,
+        "rounds_left": 3,
+        "say_hint": "What number would work for you?"
+      }
+    },
+    "rate.no_deal": {
+      "tool": "submit_rate",
+      "body": {
+        "ok": true,
+        "decision": "no_deal",
+        "rate": null,
+        "round": 3,
+        "rounds_left": 0,
+        "say_hint": "I can't make that number work on this load. Thanks for calling HappyRobot Logistics."
+      }
+    },
+    "book.reserved": {
+      "tool": "book_load",
+      "body": {
+        "ok": true,
+        "status": "reserved",
+        "booking_ref": "SAMPLEREF0000001",
+        "agreed_rate": 2200,
+        "say_hint": "You're all set on that load at $2,200. Let me get you over to a senior rep to confirm."
+      }
+    },
+    "book.covered": {
+      "tool": "book_load",
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "LOAD_NOT_AVAILABLE",
+          "message": "load is no longer available",
+          "say_hint": "Looks like that load just got covered. Want me to check what else I have on your lane?"
+        }
+      }
+    },
+    "book.failed": {
+      "tool": "book_load",
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "BOOKING_FAILED",
+          "message": "the TMS rejected the booking",
+          "say_hint": "I wasn't able to lock that in on our system. A rep will call you back within the hour to finalize it."
+        }
+      }
+    },
+    "handoff.ok": {
+      "tool": "transfer_to_senior_rep",
+      "body": {
+        "ok": true,
+        "rep_name": "Dana Whitfield",
+        "handoff_id": "5b7f3c2e-8a41-4d0b-9c6e-2f1a7d9e4b10",
+        "say_hint": "I'm transferring you to Dana Whitfield on our senior team to confirm the load and send the rate confirmation. Thanks for calling!"
+      }
+    }
+  },
+  "defaults": {
+    "verify_carrier": "verify.eligible",
+    "send_verification_code": "otp_send.email",
+    "check_verification_code": "otp_verify.ok",
+    "find_loads": "search.two_loads",
+    "submit_rate": "rate.counter",
+    "book_load": "book.reserved",
+    "transfer_to_senior_rep": "handoff.ok"
+  }
+}
