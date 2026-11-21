@@ -53,7 +53,9 @@ Applying them (Classic):
 
 | Version | Northstars | Prompt tests | Adversarial tests | Release gate runs |
 |---|---|---|---|---|
-| Version 4 `h8ge8uads70o` (development) | 10, created 2026-11-21 on prompt node `01a1f941-77a2-7ba7-b5da-022bdc75ddda` | 18 | 12 | run 1: 26/30; run 2: 28/30 ([exports](../docs/qa/release-gate/)) |
+| Version 4 `h8ge8uads70o` | 10, created 2026-11-21 on prompt node `01a1f941-77a2-7ba7-b5da-022bdc75ddda` | 18 | 12 | run 1: 26/30; run 2: 28/30 ([exports](../docs/qa/release-gate/)) |
+| Version 5 `r11odf94n02e` (development) | 10, inherited; NS02 refined | 18 | 12 | run 3: 27/30; run 4: 28/30; **run 5: 30/30** |
+| Version 6 `yvxawp4g1bpn` (production) | 10, inherited from Version 5 | — | — | exact copy of Version 5 |
 
 Suite "Release gate" is `01a1fc8c-3309-7552-b39e-7ccc5badf3e1`. The test ids are in [`evals/targets/h8ge8uads70o.ids.json`](evals/targets/h8ge8uads70o.ids.json), and the version's node ids in [`evals/targets/h8ge8uads70o.json`](evals/targets/h8ge8uads70o.json). To re-apply edited definitions in place:
 
@@ -87,7 +89,7 @@ Northstars on Version 4. A new version gets them again from `northstars.json`, o
 | OTP Sender: hook URL (production) | `https://workflows.platform.happyrobot.ai/hooks/yzpmw50oo9db`. The docs' `platform.happyrobot.ai/hooks/…` returns 404. |
 | OTP Sender: trigger key | Set from `.env` (`OTP_SENDER_HOOK_KEY`) by a script, never pasted. Checked live: no key → 401, wrong key → 401, right key → run started. |
 | Inbound Carrier Sales: workflow id / slug | `01a1f577-a3d0-71d6-bbf8-fbd06cbfdb3c` / `vb0ad2bv5gz6` |
-| Inbound Carrier Sales: live versions | **production** `usfytfmvqbap` ("Version 3", first published 2026-11-20); **development** `h8ge8uads70o` ("Version 4", an exact copy). The platform ties each version to one environment, so the same content goes live in development as a copy. History: Version 1 `agwnobs8ht55` → Version 2 `nilxz801m9ho` (spoken amounts, MC read-back, booking hold line) → Version 3 (hang up after no deal). Publishing locks a version, so later edits go in a new version, whose node ids are new (persistent ids, used in variable references, stay the same). |
+| Inbound Carrier Sales: live versions | **production** `yvxawp4g1bpn` ("Version 6", published 2026-11-21); **development** `r11odf94n02e` ("Version 5", the version the Release gate passed, 30/30). Version 6 is an exact copy of Version 5: the platform ties each version to one environment, so the same content goes live twice. History: Version 1 `agwnobs8ht55` → Version 2 `nilxz801m9ho` (spoken amounts, MC read-back, booking hold line) → Version 3 `usfytfmvqbap` / Version 4 `h8ge8uads70o` (hang up after no deal) → Version 5 / Version 6 (never say there's a maximum, even to refuse to discuss it; one lane question per turn; no explaining after no deal; never chain a second question). Publishing locks a version, so later edits go in a new version, whose node ids are new (persistent ids, used in variable references, stay the same). A new version inherits its source's northstars. |
 | Web call (development) | `https://platform.happyrobot.ai/deployments/development/vb0ad2bv5gz6` |
 | Web call (production) | `https://platform.happyrobot.ai/deployments/vb0ad2bv5gz6` (HappyRobot sign-in) |
 | Agent | Riley: voice "Kate HR" (US English), recording on, real-time sentiment on, built-in hang-up on, numerals on, freight key terms for transcription. Enhanced security (sign-in) on in all three environments. |
