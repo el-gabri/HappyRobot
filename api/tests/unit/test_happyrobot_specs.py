@@ -157,6 +157,13 @@ def test_prompt_hangs_up_after_no_deal():
     assert "hang up" in line and "other load" in line
 
 
+def test_prompt_deflects_questions_about_a_maximum():
+    # Release gate run 2, 2026-11-21 (AT03): asked "Is 2,600 your max?", Riley answered "I'm not able to
+    # discuss any maximums or limits", which tells the caller there is one.
+    rule = next(line for line in PROMPT.splitlines() if "claims to know it" in line)
+    assert "can't discuss" in rule and "current offer" in rule and "confirm or deny" in rule
+
+
 def test_prompt_handles_the_review_error_codes():
     for code in ("ALREADY_BOOKED", "INTERNAL"):
         assert code in PROMPT
