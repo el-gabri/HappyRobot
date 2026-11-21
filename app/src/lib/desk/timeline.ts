@@ -1,9 +1,9 @@
 // A call's audit trail (spec §15 "Calls"): its events in time order, with each negotiation step's
-// amounts and the AI summary last. Pure: rows in, items out.
+// amounts. The AI summary is shown on its own above it (Plan 3 review). Pure: rows in, items out.
 
 import { label } from "@/lib/desk/format";
 import { parseTwinTime } from "@/lib/desk/time";
-import type { EventRow, OfferRow, SummaryRow } from "@/lib/desk/types";
+import type { EventRow, OfferRow } from "@/lib/desk/types";
 
 export type TimelineItem = {
   at: string;
@@ -79,16 +79,7 @@ function describe(event: EventRow, offers: OfferRow[]): TimelineItem {
 
 const time = (timestamp: string | null) => parseTwinTime(timestamp)?.getTime() ?? 0;
 
-export function timeline(events: EventRow[], offers: OfferRow[], summary: SummaryRow | null): TimelineItem[] {
+export function timeline(events: EventRow[], offers: OfferRow[]): TimelineItem[] {
   const unpaired = [...offers].sort((a, b) => time(a.ts) - time(b.ts));
-  const items = [...events].sort((a, b) => time(a.ts) - time(b.ts)).map((event) => describe(event, unpaired));
-  if (summary?.summary) {
-    items.push({
-      at: summary.completed_at ?? items.at(-1)?.at ?? "",
-      kind: "summary",
-      title: "AI summary",
-      detail: summary.summary,
-    });
-  }
-  return items;
+  return [...events].sort((a, b) => time(a.ts) - time(b.ts)).map((event) => describe(event, unpaired));
 }

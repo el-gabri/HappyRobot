@@ -7,3 +7,10 @@ export function parseEnvs(values: string[]): Env[] {
   const picked = SHOWN.filter((env) => values.includes(env));
   return picked.length ? picked : ["production"];
 }
+
+/** A sidebar link that keeps the page's environments (?env=...) and drops every other parameter. */
+export function withEnvs(href: string, search: string): string {
+  const envs = new URLSearchParams(search).getAll("env");
+  if (envs.length === 0) return href;
+  return `${href}?${new URLSearchParams(envs.map((env) => ["env", env])).toString()}`;
+}

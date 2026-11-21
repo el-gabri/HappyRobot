@@ -33,7 +33,7 @@ describe("GET /api/calls", () => {
     expect(response.status).toBe(200);
     expect(sqlOf(sent[0])).toBe(
       "select * from calls where environment in ('production') and outcome = 'booked_handed_off'" +
-        " and mc_number = '133655' order by started_at desc limit 200"
+        " and mc_number = '133655' order by started_at desc limit 201"
     );
   });
 
@@ -50,8 +50,18 @@ describe("GET /api/calls", () => {
     const sent = stubFetchBy(() => ({ status: 200, body: { rows: [] } }));
     await list("?table=otp_challenges&select=code_hash&otp=1&order=x");
     expect(sqlOf(sent[0])).toBe(
-      "select * from calls where environment in ('production') order by started_at desc limit 200"
+      "select * from calls where environment in ('production') order by started_at desc limit 201"
     );
+  });
+
+  it("returns at most 200 calls and says when there are more", async () => {
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ call_id: `c${i}` }));
+    stubFetchBy(() => ({ status: 200, body: { rows: rows(201) } }));
+    const capped = await (await list("")).json();
+    expect(capped.calls).toHaveLength(200);
+    expect(capped.truncated).toBe(true);
+    stubFetchBy(() => ({ status: 200, body: { rows: rows(200) } }));
+    expect((await (await list("")).json()).truncated).toBe(false);
   });
 
   it("refuses an MC or a date that isn't well formed", async () => {
@@ -98,5 +108,23 @@ describe("GET /api/calls/[id]", () => {
     expect(body.timeline.map((item: { kind: string }) => item.kind)).toEqual(["booked"]);
     expect(body.bookings).toEqual([{ booking_id: "b1", load_id: "LD1" }]);
     expect(body.handoffs).toEqual([]);
+  });
+
+  it("returns the AI summary on its own, not as a timeline step", async () => {
+    // Plan 3 review: the summary was pinned last on the timeline, after ops actions taken hours later.
+    stubFetchBy((_, init) => {
+      const sql = JSON.parse(String(init.body)).sql as string;
+      if (sql.includes("from calls")) return { status: 200, body: { rows: [{ call_id: "run-1", outcome: "booked_handed_off" }] } };
+      if (sql.includes("from call_events")) {
+        return { status: 200, body: { rows: [{ event_id: "e1", call_id: "run-1", ts: "2026-11-20T15:00:00.000Z", type: "booked", actor: "system", load_id: "LD1", amount: 2200, detail: {} }] } };
+      }
+      if (sql.includes("from call_summaries")) {
+        return { status: 200, body: { rows: [{ call_id: "run-1", summary: "Booked LD1 at $2,200.", sentiment: "positive", objections: "none", classified_outcome: "booked_handed_off", completed_at: "2026-11-20T15:05:00.000Z" }] } };
+      }
+      return { status: 200, body: { rows: [] } };
+    });
+    const body = await (await detail("run-1")).json();
+    expect(body.summary.summary).toBe("Booked LD1 at $2,200.");
+    expect(body.timeline.map((item: { kind: string }) => item.kind)).toEqual(["booked"]);
   });
 });

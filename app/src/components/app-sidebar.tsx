@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+
+import { withEnvs } from "@/lib/desk/envs";
 import {
   IconInbox,
   IconLayoutDashboard,
@@ -36,6 +38,7 @@ import {
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const search = useSearchParams().toString();
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
 
@@ -69,7 +72,7 @@ export function AppSidebar() {
                 const active = page.href === "/" ? pathname === "/" : pathname.startsWith(page.href);
                 return (
                   <SidebarMenuItem key={page.href}>
-                    <SidebarMenuButton isActive={active} tooltip={page.label} render={<Link href={page.href} />}>
+                    <SidebarMenuButton isActive={active} tooltip={page.label} render={<Link href={withEnvs(page.href, search)} />}>
                       <page.icon />
                       <span>{page.label}</span>
                     </SidebarMenuButton>

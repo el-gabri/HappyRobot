@@ -25,6 +25,6 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     ]);
     if (calls.length === 0) return NextResponse.json({ error: "call not found" }, { status: 404 });
     const summary = summaries[0] ?? null;
-    return NextResponse.json({ call: calls[0], timeline: timeline(events, offers, summary), summary, bookings, handoffs });
+    return NextResponse.json({ call: calls[0], timeline: timeline(events, offers), summary, bookings, handoffs });
   });
 }

@@ -1,7 +1,7 @@
 // The Overview numbers (spec §15 tiles, §17 formulas). Pure: rows in, numbers out.
 
 import { chicagoDay, chicagoHour, isBusinessHours, lastChicagoDays, parseTwinTime } from "@/lib/desk/time";
-import type { CallRow, Env, TmsHealthRow } from "@/lib/desk/types";
+import type { CallRow, Env, EventRow, TmsHealthRow } from "@/lib/desk/types";
 
 export type Tiles = {
   handled: number;
@@ -22,6 +22,8 @@ export type TmsSummary = {
   boardSize: number | null;
   boardAgeS: number | null;
   lastAt: string | null;
+  /** Calls in the window and environments that hit a TMS outage (maintenance aside): faults that reached a caller. */
+  outageCalls: number;
 };
 
 export type Overview = {
@@ -98,7 +100,7 @@ function tiles(calls: CallRow[]): Tiles {
   };
 }
 
-function tmsSummary(rows: TmsHealthRow[]): TmsSummary {
+function tmsSummary(rows: TmsHealthRow[]): Omit<TmsSummary, "outageCalls"> {
   if (rows.length === 0) return { faultRate: null, circuit: null, boardSize: null, boardAgeS: null, lastAt: null };
   const newest = [...rows].sort((a, b) => (a.ts < b.ts ? 1 : -1))[0];
   let requests = 0;
@@ -117,7 +119,9 @@ function tmsSummary(rows: TmsHealthRow[]): TmsSummary {
 }
 
 /** Handled calls (with an outcome) in the chosen environments, split into today and the last 7 Chicago days. */
-export function overview(calls: CallRow[], health: TmsHealthRow[], now: Date, envs: Env[]): Overview {
+export function overview(
+  calls: CallRow[], health: TmsHealthRow[], now: Date, envs: Env[], outages: EventRow[] = []
+): Overview {
   const week = new Set(lastChicagoDays(now, 7));
   const today = chicagoDay(now);
   const handled = calls.flatMap((call) => {
@@ -152,6 +156,16 @@ export function overview(calls: CallRow[], health: TmsHealthRow[], now: Date, en
     outcomeMix: [...mix.entries()]
       .map(([outcome, count]) => ({ outcome, count }))
       .sort((a, b) => b.count - a.count || a.outcome.localeCompare(b.outcome)),
-    tms: tmsSummary(health),
+    tms: { ...tmsSummary(health), outageCalls: outageCallsIn(weekCalls, outages) },
   };
+}
+
+/** Distinct calls among `calls` with a tms_unavailable event that wasn't maintenance mode (spec §17). */
+function outageCallsIn(calls: CallRow[], outages: EventRow[]): number {
+  const ids = new Set(calls.map((call) => call.call_id));
+  return new Set(
+    outages
+      .filter((event) => event.type === "tms_unavailable" && event.detail?.reason !== "maintenance" && ids.has(event.call_id))
+      .map((event) => event.call_id)
+  ).size;
 }

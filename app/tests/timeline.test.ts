@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { timeline } from "@/lib/desk/timeline";
-import type { EventRow, OfferRow, SummaryRow } from "@/lib/desk/types";
+import type { EventRow, OfferRow } from "@/lib/desk/types";
 
 // The development happy-path call of 2026-11-19 (run bdd10d9d-…), as Twin stored it.
 const CALL = "bdd10d9d-f679-4f1c-a722-ce330840a0c7";
@@ -35,18 +35,10 @@ const OFFERS: OfferRow[] = [
   },
 ];
 
-const SUMMARY: SummaryRow = {
-  call_id: CALL,
-  summary: "SCHNEIDER NATIONAL CARRIERS INC accepted $1,613 and was handed off.",
-  sentiment: "positive",
-  objections: "none",
-  classified_outcome: "booked_handed_off",
-  completed_at: "2026-11-19T23:58:05.000Z",
-};
 
 describe("timeline", () => {
   it("orders the call's events in time", () => {
-    expect(timeline(EVENTS, OFFERS, null).map((item) => item.kind)).toEqual([
+    expect(timeline(EVENTS, OFFERS).map((item) => item.kind)).toEqual([
       "carrier_verified",
       "otp_sent",
       "otp_verified",
@@ -67,7 +59,7 @@ describe("timeline", () => {
       { ...OFFERS[0], offer_id: "a", round: 1, carrier_ask: 4500, our_offer: 3110, decision: "counter", ts: "2026-11-20T13:50:27.100Z" },
       { ...OFFERS[0], offer_id: "b", round: 3, carrier_ask: 4500, our_offer: 3235, decision: "final_offer", ts: "2026-11-20T13:50:51.100Z" },
     ];
-    const items = timeline(counters, offers, null);
+    const items = timeline(counters, offers);
     expect(items.map((item) => item.amounts)).toEqual([
       { ask: 4500, offer: 3110 },
       { ask: 4500, offer: 3235 },
@@ -77,13 +69,15 @@ describe("timeline", () => {
 
   it("names the ops user on an ops event", () => {
     const ops = event("2026-11-20T15:00:00.000Z", "handoff_confirmed", { handoff_id: "h1", by: "dana@example.com" }, "ops");
-    const [item] = timeline([ops], [], null);
+    const [item] = timeline([ops], []);
     expect(item.by).toBe("dana@example.com");
   });
 
-  it("puts the AI summary last", () => {
-    const items = timeline(EVENTS, OFFERS, SUMMARY);
-    expect(items).toHaveLength(9);
-    expect(items[8]).toMatchObject({ kind: "summary", detail: SUMMARY.summary });
+  it("keeps the AI summary out of the timeline, which stays in time order", () => {
+    // Plan 3 review: the summary was pinned last, after ops actions taken hours later. It is its own card now.
+    const ops = event("2026-11-20T15:00:00.000Z", "handoff_confirmed", { handoff_id: "h1", by: "dana@example.com" }, "ops");
+    const items = timeline([...EVENTS, ops], OFFERS);
+    expect(items.map((item) => item.kind)).not.toContain("summary");
+    expect(items.at(-1)?.kind).toBe("handoff_confirmed");
   });
 });

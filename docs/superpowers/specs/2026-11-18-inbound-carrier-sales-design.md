@@ -523,6 +523,13 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
 - **Carriers.** Search matches an MC prefix or the legal name. Blocking needs a reason. A verified contact must be a valid email or an E.164 phone, and it is a pair: setting it writes both fields and clears the one left empty, because once the source is `ops_verified` the API sends codes to both. Blocking an MC, or setting its contact, before its first call creates its row, keyed as the API keys MCs (leading zeros dropped). The API reads `carriers` on every verification, so the next call sees the change.
 - **Settings.** The API's policy rules (§11) are checked in the browser and again in the route. Saving creates the policy row if it's missing; until then the page shows the API's defaults. A worked example shows the round targets in dollars for one load. The API picks up a change within 30 s. Switching maintenance on needs a reason.
 - **Removed from the template:** its backend demo route, which let any signed-in user make the server fetch any URL.
+- **After the Plan 3 review (Plan 4, 2026-11-21):**
+  - The AI summary shows above the timeline, which stays strictly in time order.
+  - Development calls carry a badge on the carrier profile, and sidebar links keep the environment toggle.
+  - The Calls list says when it stops at 200 rows.
+  - Every action goes through `sendJson`, which turns a network failure into a message, so a button never stays disabled.
+  - A policy save names the `updated_at` the page showed, and gets a 409 when the policy changed since.
+  - The Overview's TMS tile shows the calls that hit an outage in the last 7 days (maintenance mode aside), beside the share of TMS attempts the adapter retried. Together they are §17's "faults absorbed against faults that reached a caller".
 
 ## 16. Security
 

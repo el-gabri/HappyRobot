@@ -45,7 +45,8 @@ export async function GET(request: NextRequest) {
     }
     if (range.length) params.started_at = range;
 
-    const calls = await twinSelect<CallRow>("calls", { ...params, order: "started_at.desc", limit: "200" });
-    return NextResponse.json({ calls });
+    // One more than the page shows, so the page can say when there are more.
+    const calls = await twinSelect<CallRow>("calls", { ...params, order: "started_at.desc", limit: "201" });
+    return NextResponse.json({ calls: calls.slice(0, 200), truncated: calls.length > 200 });
   });
 }

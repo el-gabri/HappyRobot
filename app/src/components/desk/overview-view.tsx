@@ -93,7 +93,8 @@ export function OverviewView() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-1 text-xs text-muted-foreground">
-            <div>Fault rate (last hour): {pct(data?.tms.faultRate)}</div>
+            <div>Faults retried by the adapter (last hour): {pct(data?.tms.faultRate)}</div>
+            <div>Calls that hit an outage (7 days): {value(data?.tms.outageCalls)}</div>
             <div>
               Board: {value(data?.api?.boardSize ?? data?.tms.boardSize)} loads, {value(data?.api?.boardAgeS ?? data?.tms.boardAgeS)} s old
             </div>

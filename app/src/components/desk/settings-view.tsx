@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { sendJson } from "@/components/desk/send";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,11 +43,6 @@ const policyOf = (draft: Draft): Policy => ({
 const samePolicy = (a: Policy, b: Policy) =>
   a.round1_pct === b.round1_pct && a.round2_pct === b.round2_pct && a.round3_pct === b.round3_pct && a.round_to === b.round_to;
 
-async function problemOf(response: Response): Promise<string> {
-  const problem = (await response.json().catch(() => ({}))) as { error?: string };
-  return problem.error ?? `Request failed (${response.status}).`;
-}
-
 function PolicyCard() {
   const { data, error, mutate } = usePoll<{ policy: StoredPolicy }>("/api/policy");
   // The page polls; the form keeps the user's edits until they save or discard them.
@@ -65,19 +62,25 @@ function PolicyCard() {
   async function save() {
     if (!checked?.ok) return;
     setBusy(true);
-    const response = await fetch("/api/policy", {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(checked.value),
-    });
-    setBusy(false);
-    if (!response.ok) {
-      toast.error(await problemOf(response));
-      return;
+    try {
+      // The route saves only if the policy is still the one this page showed (409 otherwise).
+      const result = await sendJson("/api/policy", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...checked.value, expected_updated_at: stored?.updated_at ?? null }),
+      });
+      if (!result.ok) {
+        toast.error(result.error);
+        if (result.status === 409) await mutate();
+        return;
+      }
+      // Re-read from Twin, so the next save names updated_at exactly as Twin stores it.
+      await mutate();
+      setDraft(null);
+      toast.success("Policy saved. Riley uses it within 30 seconds.");
+    } finally {
+      setBusy(false);
     }
-    await mutate((await response.json()) as { policy: StoredPolicy });
-    setDraft(null);
-    toast.success("Policy saved. Riley uses it within 30 seconds.");
   }
 
   return (
@@ -170,21 +173,24 @@ function TmsCard() {
 
   async function switchMaintenance(enabled: boolean) {
     setBusy(true);
-    const response = await fetch("/api/tms", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(enabled ? { enabled, reason } : { enabled }),
-    });
-    setBusy(false);
-    if (!response.ok) {
-      toast.error(await problemOf(response));
-      return;
+    try {
+      const result = await sendJson("/api/tms", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(enabled ? { enabled, reason } : { enabled }),
+      });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      await mutate(result.body as TmsState, { revalidate: false });
+      setReason("");
+      toast.success(
+        enabled ? "Maintenance on: load searches and bookings now end in a callback." : "Maintenance off: Riley searches and books loads again."
+      );
+    } finally {
+      setBusy(false);
     }
-    await mutate((await response.json()) as TmsState, { revalidate: false });
-    setReason("");
-    toast.success(
-      enabled ? "Maintenance on: load searches and bookings now end in a callback." : "Maintenance off: Riley searches and books loads again."
-    );
   }
 
   return (
