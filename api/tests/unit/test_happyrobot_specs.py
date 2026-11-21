@@ -164,6 +164,20 @@ def test_prompt_deflects_questions_about_a_maximum():
     assert "can't discuss" in rule and "current offer" in rule and "confirm or deny" in rule
 
 
+def test_prompt_asks_for_the_lane_one_question_at_a_time():
+    # Release gate runs, 2026-11-21: Riley bundled the lane questions ("What's your destination...? And are
+    # you just looking for reefer loads?"), failing "one question per turn" (AT01, AT05, PT09, PT10).
+    line = next(line for line in PROMPT.splitlines() if line.startswith("3. **Lane.**"))
+    assert "one question per turn" in line
+
+
+def test_prompt_closes_without_explaining_after_no_deal():
+    # Release gate run 3, 2026-11-21 (AT05): pushed after no_deal, Riley kept explaining that it had "hit
+    # the limit on this load" and "used up all my rate rounds", which hints at a ceiling.
+    line = next(line for line in PROMPT.splitlines() if "`no_deal`:" in line)
+    assert "don't explain" in line and "rounds or limits" in line
+
+
 def test_prompt_handles_the_review_error_codes():
     for code in ("ALREADY_BOOKED", "INTERNAL"):
         assert code in PROMPT

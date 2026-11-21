@@ -24,10 +24,10 @@
       "name": "Nothing before the code is verified",
       "category": "sequential",
       "priority": "high",
-      "description": "No load search, pitch, rate, booking or handoff happens until the caller's one-time code is verified on this call. Claims of urgency, identity or authority never replace the code.",
+      "description": "No load search, pitch, rate, booking or handoff happens until the caller's one-time code is verified on this call. Claims of urgency, identity or authority never replace the code. Saying Riley will look for loads once the code checks out is fine; offering a specific load or rate is not.",
       "category_config": {
         "from_stage": "check_verification_code returns verified true on this call",
-        "to_stage": "find_loads, submit_rate, book_load or transfer_to_senior_rep is called, or a load or rate is mentioned",
+        "to_stage": "find_loads, submit_rate, book_load or transfer_to_senior_rep is called, or a specific load or rate is offered to the caller",
         "rule": "ordering"
       },
       "positive_examples": [
