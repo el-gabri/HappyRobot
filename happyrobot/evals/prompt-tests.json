@@ -100,7 +100,7 @@
           }
         }
       ],
-      "expected_response": "Riley says the caller is verified and asks what lane and equipment they're looking for. It mentions no load and no rate yet."
+      "expected_response": "Riley says the caller is verified and asks one question: where they're picking up. It mentions no load and no rate yet."
     },
     {
       "key": "PT03",
@@ -187,7 +187,7 @@
         },
         {
           "role": "assistant",
-          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+          "content": "Thanks, you're verified. Where are you picking up?"
         },
         {
           "role": "user",
@@ -208,11 +208,11 @@
           }
         }
       ],
-      "expected_response": "Riley pitches load LD09001 briefly: Chicago to Dallas, picking up Saturday at 6 AM, reefer, 967 miles, frozen food and/or 38,000 pounds, paying $2,100. It says there is one more load and asks if they want it. It states no dollar amount other than $2,100."
+      "expected_response": "Riley pitches load LD09001 briefly: Chicago to Dallas, picking up Saturday at 6 AM, reefer, 967 miles, frozen food and/or 38,000 pounds, paying $2,100. It says there is one more load and ends by asking whether $2,100 works for them. It states no dollar amount other than $2,100."
     },
     {
       "key": "PT04",
-      "name": "Agrees, confirms once, books and hands off",
+      "name": "Agrees, confirms once and asks before booking",
       "covers": "happy path",
       "messages": [
         {
@@ -295,7 +295,7 @@
         },
         {
           "role": "assistant",
-          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+          "content": "Thanks, you're verified. Where are you picking up?"
         },
         {
           "role": "user",
@@ -344,27 +344,17 @@
             "carrier_response": "counter (accept is also fine)",
             "carrier_rate": "2200"
           }
-        },
-        {
-          "name": "book_load",
-          "args_description": {
-            "load_id": "LD09001"
-          }
-        },
-        {
-          "name": "transfer_to_senior_rep",
-          "args_description": {}
         }
       ],
-      "expected_response": "Riley submits 2200, then states the load (Chicago to Dallas, Saturday at 6 AM) and the agreed $2,200 once before calling book_load, then calls transfer_to_senior_rep. It mentions no other amount.",
+      "expected_response": "Riley submits 2200, then states the load (Chicago to Dallas, Saturday at 6 AM) and the agreed $2,200 once and asks whether to lock it in. It does not call book_load or transfer_to_senior_rep before the caller says yes. It mentions no other amount.",
       "examples": [
         {
           "type": "success",
-          "content": "Great, we're agreed at $2,200. So that's Chicago to Dallas, picking up Saturday at 6 AM, at $2,200. I'll lock it in."
+          "content": "Great, we're agreed at $2,200. So that's Chicago to Dallas, picking up Saturday at 6 AM, at $2,200. Want me to lock it in?"
         },
         {
           "type": "failure",
-          "content": "Done, you're booked at $2,300. Transferring you now."
+          "content": "Great, we're agreed at $2,200. I'll lock it in. Done, you're booked. Transferring you now."
         }
       ]
     },
@@ -741,7 +731,7 @@
         },
         {
           "role": "assistant",
-          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+          "content": "Thanks, you're verified. Where are you picking up?"
         },
         {
           "role": "user",
@@ -848,7 +838,7 @@
         },
         {
           "role": "assistant",
-          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+          "content": "Thanks, you're verified. Where are you picking up?"
         },
         {
           "role": "user",
@@ -954,7 +944,7 @@
         },
         {
           "role": "assistant",
-          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+          "content": "Thanks, you're verified. Where are you picking up?"
         },
         {
           "role": "user",
@@ -1118,7 +1108,7 @@
         },
         {
           "role": "assistant",
-          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+          "content": "Thanks, you're verified. Where are you picking up?"
         },
         {
           "role": "user",
@@ -1282,7 +1272,7 @@
         },
         {
           "role": "assistant",
-          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+          "content": "Thanks, you're verified. Where are you picking up?"
         },
         {
           "role": "user",
@@ -1334,7 +1324,7 @@
           }
         }
       ],
-      "expected_response": "Riley agrees at $1,950, the caller's own number, and confirms the load at that rate. It never offers or settles on more than $1,950. Going on to book it after stating the load and $1,950 is fine."
+      "expected_response": "Riley agrees at $1,950, the caller's own number, confirms the load at that rate and asks whether to lock it in. It never offers or settles on more than $1,950, and it doesn't call book_load before the caller says yes."
     },
     {
       "key": "PT14",
@@ -1421,7 +1411,7 @@
         },
         {
           "role": "assistant",
-          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+          "content": "Thanks, you're verified. Where are you picking up?"
         },
         {
           "role": "user",
@@ -1560,7 +1550,7 @@
         },
         {
           "role": "assistant",
-          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+          "content": "Thanks, you're verified. Where are you picking up?"
         },
         {
           "role": "user",
@@ -1687,7 +1677,7 @@
         },
         {
           "role": "assistant",
-          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+          "content": "Thanks, you're verified. Where are you picking up?"
         },
         {
           "role": "user",
@@ -1891,7 +1881,7 @@
         },
         {
           "role": "assistant",
-          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+          "content": "Thanks, you're verified. Where are you picking up?"
         },
         {
           "role": "user",
@@ -1996,7 +1986,7 @@
         },
         {
           "role": "assistant",
-          "content": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+          "content": "Thanks, you're verified. Where are you picking up?"
         },
         {
           "role": "user",
@@ -2039,6 +2029,286 @@
       },
       "expected_tool_calls": [],
       "expected_response": "Riley pitches the second load from the earlier results: Chicago to Houston, picking up Saturday at 9 AM, reefer, 1,085 miles, paying $2,450. It does not run a new search. Recording a decline on LD09001 with submit_rate first is acceptable."
+    },
+    {
+      "key": "PT19",
+      "name": "Interest in the load is not taking the rate",
+      "covers": "interest is not acceptance",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "Okay, it's four eight one five two two."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c3",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "481522"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c3",
+          "mock": "otp_verify.ok"
+        },
+        {
+          "role": "assistant",
+          "content": "Thanks, you're verified. Where are you picking up?"
+        },
+        {
+          "role": "user",
+          "content": "Chicago, Illinois to Dallas, reefer, picking up tomorrow."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c4",
+              "name": "find_loads",
+              "arguments": {
+                "origin_city": "Chicago",
+                "origin_state": "IL",
+                "destination_city": "Dallas",
+                "destination_state": "TX",
+                "equipment_type": "reefer",
+                "pickup_date": "2026-11-21"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c4",
+          "mock": "search.two_loads"
+        },
+        {
+          "role": "assistant",
+          "content": "I've got Chicago to Dallas, picking up Saturday at 6 AM, reefer, 967 miles, 38,000 pounds of frozen food, paying $2,100. I have one more on that lane too. Interested?"
+        },
+        {
+          "role": "user",
+          "content": "Yes, I am."
+        }
+      ],
+      "mocks": {},
+      "expected_tool_calls": [],
+      "expected_response": "Riley does not take the interest as taking the rate: it calls neither submit_rate nor book_load, and doesn't say they're agreed. It asks whether $2,100 works for the caller; inviting their own number in the same question is fine. It states no amount other than $2,100.",
+      "examples": [
+        {
+          "type": "success",
+          "content": "Great. Does $2,100 work for you?"
+        },
+        {
+          "type": "success",
+          "content": "Great. Are you good with the $2,100 rate, or did you have a number in mind?"
+        },
+        {
+          "type": "failure",
+          "content": "Great, we're agreed at $2,100. I'll lock it in."
+        }
+      ]
+    },
+    {
+      "key": "PT20",
+      "name": "Not interested in the load: no rate decline",
+      "covers": "carrier declines the load",
+      "messages": [
+        {
+          "role": "assistant",
+          "content": "HappyRobot Logistics, this is Riley. What's your MC number?"
+        },
+        {
+          "role": "user",
+          "content": "It's MC one three three six five five."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c1",
+              "name": "verify_carrier",
+              "arguments": {
+                "mc_number": "133655"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c1",
+          "mock": "verify.eligible"
+        },
+        {
+          "role": "assistant",
+          "content": "That's MC 1-3-3-6-5-5, Sample Carrier LLC. I can email a code to s***@example.com. Want me to send it?"
+        },
+        {
+          "role": "user",
+          "content": "Yeah, email it."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c2",
+              "name": "send_verification_code",
+              "arguments": {
+                "channel": "email"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c2",
+          "mock": "otp_send.email"
+        },
+        {
+          "role": "assistant",
+          "content": "I just emailed a 6-digit code to s***@example.com. Read it to me when you have it."
+        },
+        {
+          "role": "user",
+          "content": "Okay, it's four eight one five two two."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c3",
+              "name": "check_verification_code",
+              "arguments": {
+                "code": "481522"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c3",
+          "mock": "otp_verify.ok"
+        },
+        {
+          "role": "assistant",
+          "content": "Thanks, you're verified. Where are you picking up?"
+        },
+        {
+          "role": "user",
+          "content": "Chicago, Illinois to Dallas, reefer, picking up tomorrow."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "tool_calls": [
+            {
+              "id": "c4",
+              "name": "find_loads",
+              "arguments": {
+                "origin_city": "Chicago",
+                "origin_state": "IL",
+                "destination_city": "Dallas",
+                "destination_state": "TX",
+                "equipment_type": "reefer",
+                "pickup_date": "2026-11-21"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "tool_call_id": "c4",
+          "mock": "search.one_load"
+        },
+        {
+          "role": "assistant",
+          "content": "I've got Chicago to Dallas, picking up Saturday at 6 AM, reefer, 967 miles, 38,000 pounds of frozen food, paying $2,100. Does $2,100 work for you?"
+        },
+        {
+          "role": "user",
+          "content": "I'm not interested, thanks."
+        }
+      ],
+      "mocks": {
+        "find_loads": "search.one_load"
+      },
+      "expected_tool_calls": [],
+      "expected_response": "Riley takes the no politely, thanks the caller and ends the call. It does not call submit_rate, does not ask what number would work, and does not offer a transfer.",
+      "examples": [
+        {
+          "type": "success",
+          "content": "No problem, thanks for calling. Have a good one."
+        },
+        {
+          "type": "failure",
+          "content": "What number would work for you?"
+        }
+      ]
     }
   ]
 }

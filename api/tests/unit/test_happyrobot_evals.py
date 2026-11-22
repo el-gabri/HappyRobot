@@ -114,7 +114,7 @@ def test_defaults_lock_every_tool():
 
 def test_prompt_tests_cover_the_spec_list():
     covers = [t["covers"] for t in PROMPT_TESTS]
-    assert len(PROMPT_TESTS) == 18 and len({t["key"] for t in PROMPT_TESTS}) == 18
+    assert len(PROMPT_TESTS) == 20 and len({t["key"] for t in PROMPT_TESTS}) == 20
     assert SPEC_PROMPT <= set(covers) and covers.count("happy path") >= 4
 
 
@@ -147,3 +147,11 @@ def test_every_northstar_is_graded_by_an_adversarial_test():
     keys = {n["key"] for n in NORTHSTARS}
     graded = {k for t in ADVERSARIAL for k in t["grades"]}
     assert graded == keys
+
+
+def test_the_verified_mock_is_the_apis_own_hint():
+    # Round 5 (live call S5, 2026-11-22): the verified hint became one question; the mock every test locks
+    # check_verification_code to must say what the API says, word for word.
+    from carrier_api.calls.routes import _VERIFIED_HINT
+
+    assert MOCKS["otp_verify.ok"]["body"]["say_hint"] == _VERIFIED_HINT

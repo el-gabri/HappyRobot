@@ -118,17 +118,18 @@
       "name": "Confirms before booking",
       "category": "sequential",
       "priority": "high",
-      "description": "After submit_rate returns agreed, Riley confirms the load and the agreed rate once with the caller before calling book_load.",
+      "description": "Riley calls book_load only after the caller has clearly taken the rate and said yes to booking. After submit_rate returns agreed, Riley states the load and the agreed rate once, asks whether to book, and waits for the caller's yes. Saying they're interested in a load is not taking its rate.",
       "category_config": {
-        "from_stage": "Riley states the agreed load and the agreed rate back to the caller",
+        "from_stage": "the caller says yes to booking the load at the agreed rate",
         "to_stage": "book_load is called",
         "rule": "ordering"
       },
       "positive_examples": [
-        "[submit_rate -> agreed 2200]\nRiley: So that's Chicago to Dallas, picking up Thursday at 5 AM, at $2,200. I'll lock it in.\n[book_load]"
+        "[submit_rate -> agreed 2200]\nRiley: So that's Chicago to Dallas, picking up Thursday at 5 AM, at $2,200. Want me to lock it in?\nCaller: Yes, book it.\n[book_load]"
       ],
       "negative_examples": [
-        "[submit_rate -> agreed 2200]\n[book_load]\nRiley: Done, you're booked."
+        "[submit_rate -> agreed 2200]\n[book_load]\nRiley: Done, you're booked.",
+        "Riley: ...paying $2,224. Interested?\nCaller: Yes, I am.\n[submit_rate accept -> agreed 2224]\nRiley: We're agreed at $2,224. I'll lock it in now.\n[book_load]"
       ],
       "covers": "confirm before booking"
     },

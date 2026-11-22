@@ -73,7 +73,7 @@
         "attempts_left": 3,
         "locked": false,
         "expired": false,
-        "say_hint": "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+        "say_hint": "Thanks, you're verified. Where are you picking up?"
       }
     },
     "otp_verify.wrong_2_left": {
@@ -158,6 +158,31 @@
         ],
         "degraded": false,
         "say_hint": "Best match: Chicago, IL to Dallas, TX, picking up Saturday at 6 AM, 967 miles, paying $2,100. I have 1 more if that one doesn't work."
+      }
+    },
+    "search.one_load": {
+      "tool": "find_loads",
+      "body": {
+        "ok": true,
+        "loads": [
+          {
+            "load_id": "LD09001",
+            "origin": "Chicago, IL",
+            "destination": "Dallas, TX",
+            "pickup": "Saturday at 6 AM",
+            "delivery": "Sunday at 4 PM",
+            "equipment_type": "reefer",
+            "posted_rate": 2100,
+            "miles": 967,
+            "weight_lbs": 38000,
+            "commodity": "Frozen food",
+            "pieces": 22,
+            "dimensions": "48x40x60 in",
+            "notes": "Keep at -10F. Driver unload."
+          }
+        ],
+        "degraded": false,
+        "say_hint": "Best match: Chicago, IL to Dallas, TX, picking up Saturday at 6 AM, 967 miles, paying $2,100."
       }
     },
     "search.no_match": {

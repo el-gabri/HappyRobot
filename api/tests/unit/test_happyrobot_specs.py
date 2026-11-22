@@ -185,6 +185,29 @@ def test_prompt_closes_without_explaining_after_no_deal():
     assert "don't explain" in line and "rounds or limits" in line
 
 
+def test_prompt_ends_the_pitch_with_the_rate_question():
+    # Live call S2, 2026-11-22: the pitch ended with "Interested?", and "Yes. I am." went to submit_rate as
+    # taking the posted rate, so the load was booked although the caller wanted $4,500.
+    pitch = PROMPT[PROMPT.index("4. **Pitch.**"):PROMPT.index("5. **Rate.**")]
+    assert "Does $" in pitch and "not taking the rate" in pitch
+
+
+def test_prompt_books_only_after_the_callers_yes():
+    # Live call S2, 2026-11-22: Riley read the deal back and called book_load in the same turn. The caller's
+    # "How much?" came while the load was being reserved, and the TMS can't cancel a booking.
+    book = next(line for line in PROMPT.splitlines() if line.startswith("6. **Book.**"))
+    assert "only after a clear yes" in book and "I'll lock it in." not in PROMPT
+    hard_rules = PROMPT.split("## Hard rules")[1].split("## Style")[0]
+    assert any("`book_load`" in rule and "yes" in rule for rule in hard_rules.splitlines())
+
+
+def test_prompt_keeps_a_refused_load_out_of_the_negotiation():
+    # Live call S7, 2026-11-22: "I'm not interested" went to submit_rate as a decline, the engine asked
+    # "What number would work for you?", and the call ended as "other" instead of carrier_declined.
+    rate = PROMPT[PROMPT.index("5. **Rate.**"):PROMPT.index("6. **Book.**")]
+    assert "don't want the load at all" in rate and "don't call `submit_rate`" in rate
+
+
 def test_prompt_handles_the_review_error_codes():
     for code in ("ALREADY_BOOKED", "INTERNAL"):
         assert code in PROMPT
