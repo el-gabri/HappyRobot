@@ -132,7 +132,9 @@ async def test_cli_updates_tests_that_already_exist(respx_mock, tmp_path):
     assert code == 0 and not create.called
     patched = json.loads(patch_test.calls[0].request.content)
     assert patched["validation_version_id"] == "v-4" and patched["name"].startswith("PT09 ")
-    assert json.loads(patch_scenario.calls[0].request.content)["validationVersionId"] == "v-4"
+    scenario = json.loads(patch_scenario.calls[0].request.content)
+    # The platform's PATCH schema refuses the create-only targetUseCaseId (400, seen live on 2026-11-22).
+    assert scenario["validationVersionId"] == "v-4" and "targetUseCaseId" not in scenario
     assert json.loads(out.read_text(encoding="utf-8")) == {"PT09": "t-9", "AT02": "s-2"}
 
 

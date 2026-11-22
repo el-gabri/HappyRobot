@@ -137,7 +137,9 @@ class PlatformClient:
         return test_id
 
     async def update_adversarial_test(self, test_id: str, body: dict) -> str:
-        await self._send("PATCH", f"/e2e-scenarios/{test_id}", body)
+        # The PATCH schema refuses the create-only target workflow (400 "Unrecognized key").
+        update = {k: v for k, v in body.items() if k != "targetUseCaseId"}
+        await self._send("PATCH", f"/e2e-scenarios/{test_id}", update)
         return test_id
 
     async def export_suite_run(self, run_id: str, out: Path) -> dict:
