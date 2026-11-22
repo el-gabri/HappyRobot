@@ -56,7 +56,7 @@ Applying them (Classic):
 | Version 4 `h8ge8uads70o` | 10, created 2026-11-21 on prompt node `01a1f941-77a2-7ba7-b5da-022bdc75ddda` | 18 | 12 | run 1: 26/30; run 2: 28/30 ([exports](../docs/qa/release-gate/)) |
 | Version 5 `r11odf94n02e` (development until 2026-11-22) | 10, inherited; NS02 refined | 18 | 12 | run 3: 27/30; run 4: 28/30; **run 5: 30/30** |
 | Version 6 `yvxawp4g1bpn` (production until 2026-11-22) | 10, inherited from Version 5 | — | — | exact copy of Version 5 |
-| Version 7 `6u2sjyar32ud` (development) | 10, inherited from Version 5; NS08 now needs the caller's yes before `book_load` | 20 | 12 | **run 6: 32/32** (after the live calls); **run 7: 32/32** (one-question verified hint in the mocks) |
+| Version 7 `6u2sjyar32ud` (development) | 10, inherited from Version 5; NS08 now needs the caller's yes before `book_load` | 20 | 12 | **run 6: 32/32** (after the live calls); **run 7: 32/32** (one-question verified hint in the mocks); **run 8: 32/32** (lockout hint) |
 | Version 8 `kcnzn6uvb7x7` (production) | 10, inherited from Version 7 | — | — | exact copy of Version 7 |
 
 Suite "Release gate" is `01a1fc8c-3309-7552-b39e-7ccc5badf3e1`. The test ids are in [`evals/targets/h8ge8uads70o.ids.json`](evals/targets/h8ge8uads70o.ids.json), and the version's node ids in [`evals/targets/h8ge8uads70o.json`](evals/targets/h8ge8uads70o.json). To re-apply edited definitions in place:

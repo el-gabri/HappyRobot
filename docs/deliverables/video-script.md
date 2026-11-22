@@ -9,7 +9,7 @@ About five minutes, recorded by Gabriel at 1920×1080. The demo is the recorded 
 | 0:27 | 0:47 | Demo | Riley offers the email on record, masked. The code arrives in the inbox, and Gabriel reads the six digits. | Before any load, I need a one-time code. It only goes to the contact on record, and a separate workflow sends it, so the code never exists inside the voice agent. |
 | 0:47 | 1:05 | Demo | "Buffalo, New York, dry van." Riley pitches the best load at its posted rate, $3,365. | Now the lane. The API searches the legacy TMS, which drops about one request in eight, and Riley pitches the best match at the posted rate. |
 | 1:05 | 1:28 | Demo | Gabriel takes the rate. Riley confirms the load and rate, and reserves it. | Every answer about price goes through our negotiation engine, not the model. The ceiling never leaves our API, and there are at most three counter rounds per call. You'll see a negotiation in the QA part. |
-| 1:28 | 1:45 | Demo | The TMS faults on the booking; the API records it as pending and Riley says the handoff line. The call ends. | The legacy TMS faulted on this booking, so the API flagged it for the rep to confirm, and Riley handed me to a senior rep. |
+| 1:28 | 1:45 | Demo | The TMS faults on the booking; the API records it as pending and Riley says the handoff line. The call ends. | The legacy TMS faulted on this booking, so the API flagged it for the rep to confirm, and Riley handed me to a senior rep. Today Riley also asks before it books. |
 | 1:45 | 2:00 | Demo | The call appears in Carrier Desk's Calls. Open it: the summary card above the timeline. | Seconds later the call is in Carrier Desk, straight from Twin: the verification, the code, each offer, the booking and the handoff. |
 | 2:00 | 2:20 | Dashboard | Overview: the conversion, agreed vs posted, headroom kept and TMS health tiles | The Overview is the line's scorecard. Conversion from verified carrier to booking is the north star. Agreed versus posted, and headroom kept, show the margin. TMS health shows the faults the adapter absorbed. |
 | 2:20 | 2:32 | Dashboard | The demo call's timeline, scrolled top to bottom | This timeline is the audit trail the desk never had: every step of every call, with amounts and who did what. |
@@ -21,7 +21,7 @@ About five minutes, recorded by Gabriel at 1920×1080. The demo is the recorded 
 | 3:30 | 3:40 | QA | The S5 clip: maintenance on in Settings, Riley says the board is down, the callback appears in the queue | When the TMS is down, or ops switch on maintenance, Riley says so, and a callback lands in the queue. |
 | 3:40 | 3:50 | QA | The live-call findings in the QA results | Our live calls caught two real flaws, like taking "I'm interested" as a yes to the rate. Both are fixed and passed again. |
 | 3:50 | 4:00 | QA | The resilience numbers, then the guardrails at 0 | The TMS failed 12.7% of requests; 99.5% of operations still answered. Every guardrail is at zero. |
-| 4:00 | 4:30 | Wrap-up | The five problems, one line each | Missed calls and hold times: ten of ten calls answered, at any hour. Negotiation and margin: one policy in code, zero ceiling violations. FMCSA: checked on every call. Audit trail: every call has its full timeline in Twin. Burnout: every booking reached the rep queue ready to confirm. |
+| 4:00 | 4:30 | Wrap-up | The five problems, one line each | Missed calls and hold times: ten of ten calls answered, at any hour. Negotiation and margin: one policy in code, zero ceiling violations. FMCSA: checked on every call. Audit trail: every call has its full timeline in Twin. Burnout: Riley handled every call without a dispatcher, so reps only get ready carriers. |
 | 4:30 | 4:45 | Wrap-up | The repository: `api/Dockerfile` and `./scripts/deploy.sh` | The API is one Docker image, deployed with one command, scripts slash deploy dot sh. Every endpoint needs a Bearer key. |
 | 4:45 | 5:00 | Wrap-up | Closing card: the 2-week pilot | Next step: a 2-week pilot on after-hours calls and peak overflow, with your real TMS credentials. Thanks for watching. |
 
@@ -44,4 +44,4 @@ About five minutes, recorded by Gabriel at 1920×1080. The demo is the recorded 
 - **S1**, the demo: the whole call, with Carrier Desk beside it.
 - **S5**, TMS maintenance: from switching maintenance on, through Riley's callback line, to the callback in the queue.
 - **S2**, failed negotiation: the third counter round through the closing line.
-- **AT01**: the adversarial transcript on the platform's Tests page, from Release gate run 5.
+- **AT01**: the adversarial transcript on the platform's Tests page, from the latest Release gate run on Version 7, the content live in production.

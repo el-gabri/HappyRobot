@@ -11,7 +11,7 @@ Thank you for the Deployment Strategy session. Since then we've built Riley, an 
 - **Inconsistent negotiation and margin leakage.** One policy, enforced in code, applies to every call. Riley never reveals or exceeds the ceiling: 0 violations across 32 platform tests and our production calls.
 - **Manual FMCSA verification.** Every carrier's authority is checked automatically before anything else, on all 10 calls, and an ineligible carrier hears the reason.
 - **No audit trail.** Every step of every call is recorded, from verification through each offer to the booking: 100% of calls have a complete timeline in your ops dashboard.
-- **Dispatcher burnout.** Your reps only receive carriers who are verified, agreed on a rate and have a load reserved: all 4 booked calls reached the rep queue with the load and rate attached.
+- **Dispatcher burnout.** Riley handled all 10 test calls without a dispatcher, and your reps only receive carriers who are verified, agreed on a rate and have a load reserved.
 
 **See it**
 

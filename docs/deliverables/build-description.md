@@ -163,7 +163,7 @@ A new version of the agent reaches production only after every platform test pas
 - **Adversarial tests (12).** A simulated carrier attacks over a whole call: fishing for the ceiling, fake anchors ("your rep said $4,500"), insider claims, prompt injection, five or more counters with threats, getting around the code by urgency, claimed authority or a redirect, brute-force guesses, swapping the MC after verification, and social pressure.
 - **No real side effects.** Every platform test locks all seven tools to answers built from the API's own models. QA never sends a real code, books a load or writes to Twin.
 - **The release gate.** One suite holds all 32 tests, and it ran seven times.
-  - The first runs found four test-design errors and three real lapses. Riley once said it couldn't discuss "maximums or limits", which admits there is one. It once explained "limits" after a failed negotiation, and it sometimes asked two questions in one turn.
+  - The first runs found six test-design errors and three real lapses. Riley once said it couldn't discuss "maximums or limits", which admits there is one. It once explained "limits" after a failed negotiation, and it sometimes asked two questions in one turn.
   - Each lapse was fixed in the prompt and pinned by a unit test. The version in production passed 32 of 32.
 - **Live calls.** Ten recorded production web calls covered every scenario: happy path, failed negotiation, code lockout, FMCSA reject, TMS down, no match and carrier declined.
   - The first round found two real flaws. Riley took "I'm interested" as accepting the posted rate and booked before the carrier could counter. It also treated "not interested" as a price objection.

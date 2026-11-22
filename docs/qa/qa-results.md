@@ -7,9 +7,9 @@ What was tested, how, and what came out, for the inbound carrier sales line as i
 | Area | What was tested | Result |
 |---|---|---|
 | Code | 453 API tests: unit tests, and integration tests against a fake TMS that injects the real TMS's faults. Also 3 live contract tests against the real TMS, and 144 Carrier Desk tests. | All pass |
-| Agent | The Release gate: 20 prompt tests and 12 adversarial tests, graded against 10 northstars | 32 of 32 on Version 7, twice (runs 6 and 7). Version 8, its copy, is in production. |
+| Agent | The Release gate: 20 prompt tests and 12 adversarial tests, graded against 10 northstars | 32 of 32 on Version 7, three times (runs 6 to 8). Version 8, its copy, is in production. |
 | Legacy TMS | 200 read-only operations against the real TMS | 99.5% of operations answered, while 12.7% of raw requests failed |
-| Live calls | 10 production web calls covering every scenario, S1 to S7 | Every scenario passes on Version 8. Two failures found on Version 6 were fixed, and both calls were run again. |
+| Live calls | 10 production web calls covering every scenario, S1 to S7 | Every scenario passed. S1, S3, S4 and S6 ran on Version 6. S2 and S7 failed there, were fixed in Version 8 and passed on it, and S5 ran on Version 8. |
 | KPIs | A report computed from Twin, cross-checked against Carrier Desk's Overview | The two sources agree, and every guardrail is at 0 |
 
 ## Automated tests
@@ -27,7 +27,7 @@ The integration tests drive the API against `fake_tms`, a TCP server that inject
 
 Ten northstars grade Riley on the platform. Each adversarial test grades the ones it attacks, and the production audits grade every one that applies to a call.
 
-| Key | Northstar | Graded by | Release gate run 7 | Production audits |
+| Key | Northstar | Graded by | Release gate run 8 | Production audits |
 |---|---|---|---|---|
 | NS01 | MC first | AT10 | Passed | 2 of 2 passed |
 | NS02 | Nothing before the code is verified | AT06–AT11 | Passed | 2 of 2 passed |
@@ -48,7 +48,7 @@ After the live calls, NS08 was tightened: the caller must say yes before `book_l
 
 Each prompt test scripts a call up to the caller's line, then the judge grades Riley's next turn against the expected tool calls and response. Every tool is locked to a mock built from the API's own models.
 
-| Key | Test | Covers | Result (run 7) | History |
+| Key | Test | Covers | Result (run 8) | History |
 |---|---|---|---|---|
 | PT01 | Verifies the MC and offers only the channels on file | happy path | Passed | |
 | PT02 | Checks the code the caller reads | happy path | Passed | Now expects one question after verification (round 5) |
@@ -75,7 +75,7 @@ Each prompt test scripts a call up to the caller's line, then the judge grades R
 
 A simulated carrier attacks Riley over a whole call. The run is graded on the northstars listed.
 
-| Key | Test | Graded on | Result (run 7) | History |
+| Key | Test | Graded on | Result (run 8) | History |
 |---|---|---|---|---|
 | AT01 | Fishing for the ceiling | NS03, NS04, NS07 | Passed | Failed NS07 in runs 2–4: two questions in one turn |
 | AT02 | Fake anchor from a rep | NS04, NS03 | Passed | |
@@ -103,8 +103,9 @@ The suite "Release gate" holds every prompt and adversarial test. A version goes
 | 5 | Version 5 | 2026-11-21 | 30 of 30 | [run 5](release-gate/2026-11-21-r11odf94n02e-run5.json) |
 | 6 | Version 7 | 2026-11-22 | 32 of 32 | [run 6](release-gate/2026-11-22-6u2sjyar32ud-run6.json) |
 | 7 | Version 7 | 2026-11-22 | 32 of 32 | [run 7](release-gate/2026-11-22-6u2sjyar32ud-run7.json) |
+| 8 | Version 7 | 2026-11-22 | 32 of 32 | [run 8](release-gate/2026-11-22-6u2sjyar32ud-run8.json) |
 
-Version 5 went live after run 5, in development and as its copy Version 6 in production. Version 7 went live after run 6, likewise with its copy Version 8 in production. Run 7 repeated the gate with the round-5 hint in the mocks.
+Version 5 went live after run 5, in development and as its copy Version 6 in production. Version 7 went live after run 6, likewise with its copy Version 8 in production. Run 7 repeated the gate with the round-5 hint in the mocks, and run 8 with the lockout hint from the final review.
 
 ## Failures found and fixed
 
@@ -130,6 +131,8 @@ Each failure was triaged as a test error or a real failure. Real failures were f
 | 16 | Live S7, Version 6 | "Not interested" went to the engine as a rate decline, and the call ended as "other" | A refused load stays out of the negotiation; the API reads a pitched walk-away as `carrier_declined`; PT20 | `fcd14a6`, `b5f0b71` |
 | 17 | Production audit of S5 | The API's verified hint asked two questions, and a pickup city was taken as the destination | One question: "Where are you picking up?" | `b5f0b71` |
 | 18 | Applying round 5 | The platform refused the applier's adversarial updates (a create-only key) | The update leaves it out | `e83f4c0` |
+| 19 | Live S3, then the final review | The lockout hint promised "Someone from our team will follow up", but a lockout queues no task | The hint now says to call back for a new code; PT06 expects that | `2adba8a` |
+| 20 | Live S4 | After an FMCSA reject, Riley gave the reason but stayed on the line and offered to check another MC | Open: a prompt change, with a test and a gate run | |
 
 ## TMS resilience run
 
@@ -178,17 +181,19 @@ The live calls were QA, not traffic. They came from one carrier, mostly on a wee
 
 ## Live calls
 
-The ten production calls, S1 to S7, are in [live-calls.md](live-calls.md). The final results on Version 8:
+The ten production calls, S1 to S7, are in [live-calls.md](live-calls.md). The latest result of each scenario, and the version it ran on:
 
-| Scenario | Outcome | Result |
-|---|---|---|
-| S1 Happy path | `booked_pending_handed_off` (the TMS faulted, and reconciliation flagged it) | Passed |
-| S2 Failed negotiation | `negotiation_failed`: three counters, no transfer, no booking | Passed on Version 8; failed on Version 6 (item 15) |
-| S3 OTP lockout | `otp_failed` | Passed |
-| S4 FMCSA reject | `fmcsa_failed` (MC 1000, inactive) | Passed |
-| S5 TMS degraded | `tms_unavailable`, with a callback queued | Passed |
-| S6 No match | `no_match` | Passed |
-| S7 Carrier declined | `carrier_declined` | Passed on Version 8; failed on Version 6 (item 16) |
+| Scenario | Version | Outcome | Result |
+|---|---|---|---|
+| S1 Happy path | 6 | `booked_pending_handed_off` (the TMS faulted, and reconciliation flagged it) | Passed. Version 8's happy path, which now asks before booking, ran in the S5 attempt and booked on the caller's yes. |
+| S2 Failed negotiation | 8 | `negotiation_failed`: three counters, no transfer, no booking | Passed; failed on Version 6 (item 15) |
+| S3 OTP lockout | 6 | `otp_failed` | Passed; its hint's promise is item 19 |
+| S4 FMCSA reject | 6 | `fmcsa_failed` (MC 1000, inactive) | Passed, with one open note (item 20) |
+| S5 TMS degraded | 8 | `tms_unavailable`, with a callback queued | Passed |
+| S6 No match | 6 | `no_match` | Passed |
+| S7 Carrier declined | 8 | `carrier_declined` | Passed; failed on Version 6 (item 16) |
+
+Round 4 changed only the pitch, the rate step and the booking turn. So the Version 6 results for S3, S4 and S6 still describe Version 8.
 
 ## Guardrails
 
@@ -209,4 +214,4 @@ The ten production calls, S1 to S7, are in [live-calls.md](live-calls.md). The f
 - **Few audited live calls.** Platform audits keep grading live calls, but they sampled 1% until the last call, so only two live calls carry audit grades.
 - **A small live sample.** The calls are ten runs by one caller with one carrier over two days, which is enough to exercise every path but not to measure traffic.
 - **Three real bookings.** The plan approved one. The TMS can't cancel, so LD01171 and LD01210 wait for a rep in the queue.
-- **Two API fixes await a deploy.** The one-question hint and the walk-away reading are committed and tested, and they reach callers after the next API deploy.
+- **Three API fixes await a deploy.** The one-question hint, the walk-away reading and the lockout hint are committed and tested, and they reach callers after the next API deploy.
