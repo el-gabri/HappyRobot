@@ -40,7 +40,7 @@ Riley's quality bar lives here too, in [`evals/`](evals/), and is applied throug
 |---|---|
 | [`evals/northstars.json`](evals/northstars.json) | The 10 northstars on Riley's prompt node, one per item in spec §17 |
 | [`evals/tool-mocks.json`](evals/tool-mocks.json) | The answers platform tests lock the seven tools to; `defaults` names one per tool. No platform test reaches the API, so QA sends no code, books no load and writes nothing to Twin. |
-| [`evals/prompt-tests.json`](evals/prompt-tests.json) | 18 prompt tests. Each scripts a call up to the caller's line; Riley's next turn is graded. |
+| [`evals/prompt-tests.json`](evals/prompt-tests.json) | 20 prompt tests. Each scripts a call up to the caller's line; Riley's next turn is graded. |
 | [`evals/adversarial-tests.json`](evals/adversarial-tests.json) | 12 adversarial tests. A simulated carrier attacks over a whole call, graded against the northstars in `grades`. |
 
 Applying them (Classic):
@@ -54,8 +54,10 @@ Applying them (Classic):
 | Version | Northstars | Prompt tests | Adversarial tests | Release gate runs |
 |---|---|---|---|---|
 | Version 4 `h8ge8uads70o` | 10, created 2026-11-21 on prompt node `01a1f941-77a2-7ba7-b5da-022bdc75ddda` | 18 | 12 | run 1: 26/30; run 2: 28/30 ([exports](../docs/qa/release-gate/)) |
-| Version 5 `r11odf94n02e` (development) | 10, inherited; NS02 refined | 18 | 12 | run 3: 27/30; run 4: 28/30; **run 5: 30/30** |
-| Version 6 `yvxawp4g1bpn` (production) | 10, inherited from Version 5 | — | — | exact copy of Version 5 |
+| Version 5 `r11odf94n02e` (development until 2026-11-22) | 10, inherited; NS02 refined | 18 | 12 | run 3: 27/30; run 4: 28/30; **run 5: 30/30** |
+| Version 6 `yvxawp4g1bpn` (production until 2026-11-22) | 10, inherited from Version 5 | — | — | exact copy of Version 5 |
+| Version 7 `6u2sjyar32ud` (development) | 10, inherited from Version 5; NS08 now needs the caller's yes before `book_load` | 20 | 12 | **run 6: 32/32** (after the live calls); **run 7: 32/32** (one-question verified hint in the mocks) |
+| Version 8 `kcnzn6uvb7x7` (production) | 10, inherited from Version 7 | — | — | exact copy of Version 7 |
 
 Suite "Release gate" is `01a1fc8c-3309-7552-b39e-7ccc5badf3e1`. The test ids are in [`evals/targets/h8ge8uads70o.ids.json`](evals/targets/h8ge8uads70o.ids.json), and the version's node ids in [`evals/targets/h8ge8uads70o.json`](evals/targets/h8ge8uads70o.json). To re-apply edited definitions in place:
 
@@ -89,7 +91,7 @@ Northstars on Version 4. A new version gets them again from `northstars.json`, o
 | OTP Sender: hook URL (production) | `https://workflows.platform.happyrobot.ai/hooks/yzpmw50oo9db`. The docs' `platform.happyrobot.ai/hooks/…` returns 404. |
 | OTP Sender: trigger key | Set from `.env` (`OTP_SENDER_HOOK_KEY`) by a script, never pasted. Checked live: no key → 401, wrong key → 401, right key → run started. |
 | Inbound Carrier Sales: workflow id / slug | `01a1f577-a3d0-71d6-bbf8-fbd06cbfdb3c` / `vb0ad2bv5gz6` |
-| Inbound Carrier Sales: live versions | **production** `yvxawp4g1bpn` ("Version 6", published 2026-11-21); **development** `r11odf94n02e` ("Version 5", the version the Release gate passed, 30/30). Version 6 is an exact copy of Version 5: the platform ties each version to one environment, so the same content goes live twice. History: Version 1 `agwnobs8ht55` → Version 2 `nilxz801m9ho` (spoken amounts, MC read-back, booking hold line) → Version 3 `usfytfmvqbap` / Version 4 `h8ge8uads70o` (hang up after no deal) → Version 5 / Version 6 (never say there's a maximum, even to refuse to discuss it; one lane question per turn; no explaining after no deal; never chain a second question). Publishing locks a version, so later edits go in a new version, whose node ids are new (persistent ids, used in variable references, stay the same). A new version inherits its source's northstars. |
+| Inbound Carrier Sales: live versions | **production** `kcnzn6uvb7x7` ("Version 8", published 2026-11-22); **development** `6u2sjyar32ud` ("Version 7", the version the Release gate passed, 32/32). Version 8 is an exact copy of Version 7: the platform ties each version to one environment, so the same content goes live twice. History: Version 1 `agwnobs8ht55` → Version 2 `nilxz801m9ho` (spoken amounts, MC read-back, booking hold line) → Version 3 `usfytfmvqbap` / Version 4 `h8ge8uads70o` (hang up after no deal) → Version 5 `r11odf94n02e` / Version 6 `yvxawp4g1bpn` (never say there's a maximum, even to refuse to discuss it; one lane question per turn; no explaining after no deal; never chain a second question) → Version 7 / Version 8, after the live calls (the pitch ends with the rate question; interest isn't taking the rate; a refused load isn't a rate decline; book only on the caller's yes; see [`docs/qa/live-calls.md`](../docs/qa/live-calls.md)). Publishing locks a version, so later edits go in a new version, whose node ids are new (persistent ids, used in variable references, stay the same). A new version inherits its source's northstars. |
 | Web call (development) | `https://platform.happyrobot.ai/deployments/development/vb0ad2bv5gz6` |
 | Web call (production) | `https://platform.happyrobot.ai/deployments/vb0ad2bv5gz6` (HappyRobot sign-in) |
 | Agent | Riley: voice "Kate HR" (US English), recording on, real-time sentiment on, built-in hang-up on, numerals on, freight key terms for transcription. Enhanced security (sign-in) on in all three environments. |
