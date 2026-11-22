@@ -5,6 +5,7 @@ Each test reads its file through doc(), so a missing file fails only its own tes
 
 import json
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 REPO = Path(__file__).parents[3]
@@ -64,4 +65,32 @@ def test_qa_results_lists_every_eval():
     qa = doc("docs/qa/qa-results.md")
     keys = {t["key"] for t in PROMPT_TESTS + ADVERSARIAL} | {n["key"] for n in NORTHSTARS}
     assert not [k for k in sorted(keys) if k not in qa]
+
+
+# --- Build description (Task 10) ---
+
+BUILD_SECTIONS = ("Summary", "The five problems", "How a call works", "Architecture", "Why an external service",
+                  "Security", "Data and audit trail", "Legacy TMS integration", "Operations", "Quality",
+                  "Deployment", "Rollout plan", "Risks and limits")
+
+
+def test_build_description_has_every_section():
+    build = doc("docs/deliverables/build-description.md")
+    assert all(f"## {s}" in build for s in BUILD_SECTIONS) and "architecture.svg" in build
+    assert all(any(k.lower() in build.lower() for k in keys) for keys in PROBLEMS.values())
+
+
+def test_build_description_sections_are_in_order():
+    build = doc("docs/deliverables/build-description.md")
+    positions = [build.index(f"\n## {s}\n") for s in BUILD_SECTIONS]
+    assert positions == sorted(positions)
+
+
+def test_architecture_diagram_is_plain_svg_with_its_legend():
+    svg = doc("docs/deliverables/architecture.svg")
+    root = ET.fromstring(svg)
+    assert root.tag.endswith("svg") and 900 <= float(root.get("width")) <= 1100
+    assert "@import" not in svg and "<image" not in svg and "url(http" not in svg
+    for group in ("HappyRobot platform", "Our service", "External systems"):
+        assert group in svg, group
 
