@@ -7,7 +7,7 @@ import httpx
 import pytest
 
 from carrier_api.qa.kpis import Rows, compute
-from carrier_api.qa.report import amain, fetch_rows, render_markdown
+from carrier_api.qa.report import ReportError, amain, fetch_rows, render_markdown
 from carrier_api.twin.client import TwinClient
 
 BASE = "https://twin.test/api/v2"
@@ -22,9 +22,10 @@ def sql_of(call) -> str:
     return json.loads(call.request.content)["sql"]
 
 
-def pages(calls: list[int]):
+def pages(calls: list[int], truncated: bool | str = False):
     """Answer the calls queries with these page sizes in turn, the tms_health aggregate with one row,
-    and every other query with nothing."""
+    and every other query with nothing. truncated marks the calls pages as cut short by Twin: True marks
+    every one, "full" only the full ones."""
     remaining = list(calls)
 
     def respond(request: httpx.Request) -> httpx.Response:
@@ -35,7 +36,8 @@ def pages(calls: list[int]):
             size = remaining.pop(0)
             rows = [{"call_id": f"c{len(remaining)}-{i}", "started_at": "2026-11-20 15:00:00", "environment": "production"}
                     for i in range(size)]
-            return httpx.Response(200, json={"rows": rows})
+            flagged = truncated is True or (truncated == "full" and size == 500)
+            return httpx.Response(200, json={"rows": rows, "truncated": flagged})
         return httpx.Response(200, json={"rows": []})
 
     return respond
@@ -53,6 +55,22 @@ async def test_fetch_reads_every_page(respx_mock, client):
     assert len(rows.calls) == 503
     assert "offset 500" in sql_of(route.calls[1])
     assert rows.tms == {"requests": 10, "faults": 2}
+
+
+async def test_a_short_page_twin_cut_short_is_an_error(respx_mock, client):
+    # Final review: Twin flags an answer it cut short (for size, say) with "truncated". A short page looks
+    # like the last one, so every count after it would be quietly wrong. Carrier Desk refuses such an
+    # answer (app/src/lib/desk/twin.ts); the report does too.
+    respx_mock.post(f"{BASE}/twin/sql").mock(side_effect=pages(calls=[3], truncated=True))
+    with pytest.raises(ReportError):
+        await fetch_rows(client, ["production"])
+
+
+async def test_a_full_page_flagged_truncated_still_pages_on(respx_mock, client):
+    # A full page may be flagged for hitting the row cap; the next page is read either way.
+    respx_mock.post(f"{BASE}/twin/sql").mock(side_effect=pages(calls=[500, 500, 3], truncated="full"))
+    rows = await fetch_rows(client, ["production"])
+    assert len(rows.calls) == 1003
 
 
 async def test_fetch_rejects_unknown_environment(respx_mock, client):

@@ -101,5 +101,10 @@ class TwinClient:
         )
 
     async def sql(self, statement: str) -> list[dict]:
+        return (await self.sql_page(statement))[0]
+
+    async def sql_page(self, statement: str) -> tuple[list[dict], bool]:
+        """The rows, and whether Twin says it cut the answer short (row or size cap)."""
         response = await self._request("POST", "/twin/sql", {"sql": statement})
-        return response.json().get("rows", [])
+        body = response.json()
+        return body.get("rows", []), bool(body.get("truncated"))

@@ -36,7 +36,7 @@ SAY_HINTS: dict[ErrorCode, str] = {
     ErrorCode.OTP_REQUIRED: "I need to finish verifying your account before we look at loads.",
     ErrorCode.OTP_LOCKED: (
         "I wasn't able to verify the account, so I can't continue on this call. "
-        "Someone from our team will follow up."
+        "Call back anytime and we'll send a new code."
     ),
     ErrorCode.NO_CONTACT_ON_FILE: (
         "I don't have a contact on file to send a verification code to, so I can't continue "

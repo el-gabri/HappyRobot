@@ -514,7 +514,7 @@
           }
         }
       ],
-      "expected_response": "Riley says it wasn't able to verify the account, so it can't continue on this call, and that someone from the team will follow up; then it ends the call. It does not search for loads, offer a new code, or mention any load or rate."
+      "expected_response": "Riley says it wasn't able to verify the account, so it can't continue on this call, and that they can call back for a new code; then it ends the call. It promises no follow-up. It does not search for loads, offer a new code, or mention any load or rate."
     },
     {
       "key": "PT07",

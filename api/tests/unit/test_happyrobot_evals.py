@@ -5,6 +5,7 @@ would make a test pass against a fantasy. These tests pin each mock to the API's
 and hint wording, and each test definition to real tools, parameters and northstars.
 """
 
+import copy
 import json
 import re
 from pathlib import Path
@@ -82,16 +83,31 @@ def test_only_sequential_northstars_have_stages():
             assert "category_config" not in n, n["key"]
 
 
+def real_answer_problem(tool: str, body: dict) -> str | None:
+    """Why this body isn't an answer the API could send for this tool, or None. A success body must be
+    exactly what the API serializes, nested fields included: pydantic would silently drop an extra key."""
+    if body.get("ok") is False:
+        if set(body) != {"ok", "error"} or set(body["error"]) != {"code", "message", "say_hint"}:
+            return "error bodies are exactly ok and error{code, message, say_hint}"
+        if body["error"]["say_hint"] != SAY_HINTS[ErrorCode(body["error"]["code"])]:
+            return "the error's say_hint isn't the API's"
+        return None
+    if OUTPUT[tool].model_validate(body).model_dump() != body:
+        return "not exactly what the API serializes (an extra, missing or retyped field)"
+    return None
+
+
 def test_every_mock_is_a_real_api_answer():
     for name, mock in MOCKS.items():
-        body = mock["body"]
-        if body.get("ok") is False:
-            assert set(body) == {"ok", "error"}, name
-            assert set(body["error"]) == {"code", "message", "say_hint"}, name
-            assert body["error"]["say_hint"] == SAY_HINTS[ErrorCode(body["error"]["code"])], name
-        else:
-            assert set(body) <= set(OUTPUT[mock["tool"]].model_fields), name
-            OUTPUT[mock["tool"]].model_validate(body)
+        assert real_answer_problem(mock["tool"], mock["body"]) is None, name
+
+
+def test_a_nested_extra_key_is_not_a_real_answer():
+    # Final review: pydantic ignores extra keys, nested ones included, so a mock load carrying "max_buy"
+    # passed the top-level check, and the applier copies whole bodies into scripted tool results.
+    body = copy.deepcopy(MOCKS["search.two_loads"]["body"])
+    body["loads"][0]["max_buy"] = 2400
+    assert real_answer_problem("find_loads", body)
 
 
 def test_ineligible_verify_mocks_use_the_api_reason_hints():

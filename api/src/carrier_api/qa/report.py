@@ -20,13 +20,21 @@ ENVIRONMENTS = ("production", "staging", "development")
 PAGE = 500
 
 
+class ReportError(RuntimeError):
+    pass
+
+
 async def _all(client: TwinClient, select: str, order_by: str) -> list[dict]:
     rows: list[dict] = []
     offset = 0
     while True:
-        page = await client.sql(f"{select} order by {order_by} limit {PAGE} offset {offset}")
+        page, truncated = await client.sql_page(f"{select} order by {order_by} limit {PAGE} offset {offset}")
         rows.extend(page)
         if len(page) < PAGE:
+            if truncated:
+                # A short page Twin cut short looks like the last page: every count after it would be
+                # quietly wrong. A full flagged page is fine, since the next page is read anyway.
+                raise ReportError(f"Twin cut a page short at offset {offset}; the report would undercount")
             return rows
         offset += PAGE
 

@@ -106,7 +106,7 @@
         "attempts_left": 0,
         "locked": true,
         "expired": false,
-        "say_hint": "I wasn't able to verify the account, so I can't continue on this call. Someone from our team will follow up."
+        "say_hint": "I wasn't able to verify the account, so I can't continue on this call. Call back anytime and we'll send a new code."
       }
     },
     "otp_verify.expired": {
