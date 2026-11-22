@@ -94,3 +94,27 @@ def test_architecture_diagram_is_plain_svg_with_its_legend():
     for group in ("HappyRobot platform", "Our service", "External systems"):
         assert group in svg, group
 
+
+# --- Email to HappyRobot Logistics (Task 11) ---
+
+EMAIL_PATH = "docs/deliverables/email-to-happyrobot-logistics.md"
+
+
+def test_email_is_addressed_to_the_prospect():
+    head = doc(EMAIL_PATH).splitlines()[:3]
+    assert head[0].startswith("To:") and "HappyRobot Logistics" in head[0] and head[1].startswith("Subject:")
+
+
+def test_email_ties_to_the_five_problems():
+    email = doc(EMAIL_PATH).lower()
+    assert all(any(k.lower() in email for k in keys) for keys in PROBLEMS.values())
+
+
+def test_email_closes_with_the_pilot():
+    email = doc(EMAIL_PATH)
+    assert "2-week pilot" in email and "after-hours" in email and "TMS credentials" in email
+
+
+def test_email_is_short():
+    assert len(doc(EMAIL_PATH).split("\n", 2)[2].split()) <= 400
+
