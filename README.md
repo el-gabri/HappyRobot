@@ -189,3 +189,21 @@ npm run dev
 - **Secrets come only from the environment.** Logs redact every secret, including the FMCSA key in request URLs, and OTP codes are never logged.
 - **Free text is stripped of TMS protocol characters** before anything reaches the socket. The encoder also rejects anything unsafe.
 - **The ops App keeps both of its keys on the server.** The browser talks only to the App's own routes, and every route needs a signed-in HappyRobot user (401 otherwise). The App can't read `otp_challenges`: that table isn't on its allowlist.
+
+## QA and deliverables
+
+How the line was tested, and what goes to HappyRobot Logistics.
+
+| What | Where |
+|---|---|
+| QA results: tests, release gate, live calls, KPIs, guardrails, limits | [`docs/qa/qa-results.md`](docs/qa/qa-results.md) |
+| Live production calls, call by call | [`docs/qa/live-calls.md`](docs/qa/live-calls.md) |
+| KPI definitions and the latest report | [`docs/qa/kpis.md`](docs/qa/kpis.md), [`docs/qa/kpi-report.md`](docs/qa/kpi-report.md) |
+| Email to HappyRobot Logistics | [`docs/deliverables/email-to-happyrobot-logistics.md`](docs/deliverables/email-to-happyrobot-logistics.md) |
+| Build description, and its PDF (`make pdf`) | [`docs/deliverables/build-description.md`](docs/deliverables/build-description.md), [`build-description.pdf`](docs/deliverables/build-description.pdf) |
+| Video script | [`docs/deliverables/video-script.md`](docs/deliverables/video-script.md) |
+| Requirements checklist | [`docs/deliverables/requirements-checklist.md`](docs/deliverables/requirements-checklist.md) |
+
+Two checks guard the repository:
+- `./scripts/scan-secrets.sh` looks for every secret value from `.env` in the tracked files, the whole git history and the PDFs, and prints only key names.
+- CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the API's and the App's test suites on every push and pull request.

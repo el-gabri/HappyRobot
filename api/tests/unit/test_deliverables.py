@@ -167,3 +167,47 @@ def test_video_ties_to_the_five_problems():
     video = doc("docs/deliverables/video-script.md").lower()
     assert all(any(k.lower() in video for k in keys) for keys in PROBLEMS.values())
 
+
+# --- Requirements checklist (Task 13) ---
+
+HARD_REQUIREMENTS = ("Rate ceiling never disclosed", "OTP after FMCSA, before load matching, no bypass",
+    "FMCSA authority check", "Twin-native data capture", "HappyRobot Apps operational UI",
+    "Three counter rounds; failed negotiation logged, no transfer", "Mocked senior-rep handoff",
+    "Web call trigger, no phone number", "Every endpoint authenticated", "Docker, single-command deploy",
+    "Resilient legacy TMS integration", "Northstar KPIs", "Scripted test suite", "Adversarial tests",
+    "Results documented and presented", "Carrier experience")
+
+
+def table_rows(text: str, heading: str) -> dict[str, tuple[str, ...]]:
+    """The first table under `heading`, as {first cell: the other cells}, header and separator left out."""
+    lines = text.splitlines()
+    rows: dict[str, tuple[str, ...]] = {}
+    seen_header = False
+    for line in lines[lines.index(heading) + 1 :]:
+        if line.startswith("## "):
+            break
+        if not line.startswith("|"):
+            if seen_header:
+                break
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if not seen_header:
+            seen_header = True
+        elif not set("".join(cells)) <= set("-: "):
+            rows[cells[0]] = tuple(cells[1:])
+    return rows
+
+
+def test_table_rows_reads_the_first_table_under_a_heading():
+    text = "## A\n\nintro\n\n| R | How |\n|---|---|\n| one | x |\n| two | y |\n\n| other | t |\n## B\n"
+    assert table_rows(text, "## A") == {"one": ("x",), "two": ("y",)}
+
+
+def test_checklist_covers_every_hard_requirement():
+    rows = table_rows(doc("docs/deliverables/requirements-checklist.md"), "## A. Hard requirements")
+    assert set(HARD_REQUIREMENTS) <= set(rows)
+    assert all(status == "Done" and ("](" in evidence or "`" in evidence) for _, evidence, status in rows.values())
+
+
+def test_checklist_lists_the_five_deliverables():
+    assert len(table_rows(doc("docs/deliverables/requirements-checklist.md"), "## B. Deliverables")) == 5

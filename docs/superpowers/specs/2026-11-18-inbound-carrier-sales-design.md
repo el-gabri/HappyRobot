@@ -647,6 +647,31 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
 - Classic authoring mode for the HappyRobot workflows (2026-11-19).
 - Secret per-load jitter on the counter targets, so the counters can't reveal the ceiling (2026-11-19; §11).
 - Three probe bookings to learn the `LOAD_BOOK` rate rule (2026-11-19). The TMS accepts any rate, including above `MAX_BUY` (§3, §12).
+- Plan 4 gates (2026-11-21 and 2026-11-22):
+  - publish a version to production only after a green Release gate run on it: Versions 5/6, then 7/8;
+  - audits on (100% from 2026-11-22);
+  - all seven Carrier Desk review items before the video;
+  - the email signed "Gabriel, Forward Deployed Engineer, HappyRobot";
+  - live production calls with one approved real booking.
+
+### Decided in Plan 4 (QA and deliverables), from its rulings
+1. Platform tests are built from `happyrobot/evals/*.json` and created or updated through the Platform REST API by a tested applier (`carrier_api.qa.apply_evals`). Every tool is locked to a mock taken from the API's own answers, in their real wording.
+2. NS02 means no specific load or rate before the code is verified. Promising to search once verified is fine.
+3. Prompt tests use explicit dates. A pinned "today" didn't take effect on tests created through the API.
+4. **From the live calls (2026-11-22, §6 rows 6–7):**
+   - The pitch ends with the rate question, and interest in a load is not taking its rate.
+   - A load the carrier refuses outright is not a rate decline.
+   - `book_load` runs only after the carrier's yes, because the TMS can't cancel a booking. NS08 now requires that yes.
+5. `/complete` reads a classifier's `negotiation_failed` as `carrier_declined` when a load was pitched and the engine never said `no_deal`.
+6. After verification, the API's hint asks one question, about where the carrier is picking up. Before, it asked for the lane and the equipment together.
+7. The live calls made three real reservations, against one approved:
+   - LD01208, the happy path;
+   - LD01171, the agent failure in item 4;
+   - LD01210, maintenance switched off too early.
+
+   The TMS can't cancel them, so each waits for a rep in the queue.
+8. The video's demo is the recorded S1 call, made on Version 6 before item 4. Its negotiation is shown by the S2 clip from Version 8.
+9. The secret scan also searches each deliverable PDF's extracted text, because Chrome compresses page text.
 
 ### Still open — needs Gabriel (none of these changes the design)
 1. **Deadline.** Not given. The plan orders the work so a demoable end-to-end call exists first, then the App, then QA depth, then the deliverables. If time runs short, the cut falls on polish, not on requirements.
