@@ -6,7 +6,7 @@ What was tested, how, and what came out, for the inbound carrier sales line as i
 
 | Area | What was tested | Result |
 |---|---|---|
-| Code | 453 API tests: unit tests, and integration tests against a fake TMS that injects the real TMS's faults. Also 3 live contract tests against the real TMS, and 144 Carrier Desk tests. | All pass |
+| Code | 457 API tests: unit tests, and integration tests against a fake TMS that injects the real TMS's faults. Also 3 live contract tests against the real TMS, and 144 Carrier Desk tests. | All pass |
 | Agent | The Release gate: 20 prompt tests and 12 adversarial tests, graded against 10 northstars | 32 of 32 on Version 7, three times (runs 6 to 8). Version 8, its copy, is in production. |
 | Legacy TMS | 200 read-only operations against the real TMS | 99.5% of operations answered, while 12.7% of raw requests failed |
 | Live calls | 10 production web calls covering every scenario, S1 to S7 | Every scenario passed. S1, S3, S4 and S6 ran on Version 6. S2 and S7 failed there, were fixed in Version 8 and passed on it, and S5 ran on Version 8. |
@@ -16,7 +16,7 @@ What was tested, how, and what came out, for the inbound carrier sales line as i
 
 | Suite | Count | Result | How to run it |
 |---|---|---|---|
-| API: unit and integration | 453 | 453 passed (live tests left out) | `cd api && uv run pytest -q` |
+| API: unit and integration | 457 | 457 passed (live tests left out) | `cd api && uv run pytest -q` |
 | API: live contract against the real TMS | 3, plus 2 Twin probes that are opt-in | 3 passed, 2 skipped | `cd api && LIVE_TMS=1 uv run pytest -m live -v` |
 | Carrier Desk (Vitest) | 144 in 19 files | 144 passed | `npm test` in the App |
 | Secret scan | every value in `.env` | `clean: 14 values checked` | `./scripts/scan-secrets.sh` |
@@ -207,7 +207,7 @@ Round 4 changed only the pitch, the rate step and the booking turn. So the Versi
 
 ## Limits of this QA
 
-- **Locked tools.** Platform tests lock every tool to answers built from the API's own models, so they grade the agent, not the code. The code is proven by the 453 API tests and the live calls.
+- **Locked tools.** Platform tests lock every tool to answers built from the API's own models, so they grade the agent, not the code. The code is proven by the 457 API tests and the live calls.
 - **SMS is off.** The workspace has no toll-free number, so codes go by email only.
 - **One API instance.** Call state lives in memory with write-through to Twin.
 - **LLM variance.** Judges vary from run to run. Each failure was triaged as a test error or a real one, and the release gate runs before every publish.
