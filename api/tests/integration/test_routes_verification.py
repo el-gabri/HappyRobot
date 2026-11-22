@@ -229,6 +229,15 @@ async def test_otp_verify_happy_path():
     assert any(op[1] == "call_events" and op[2]["type"] == "otp_verified" for op in fakes.writer.critical)
 
 
+async def test_the_verified_hint_asks_one_question():
+    # Live call S5, 2026-11-22: the hint asked for "the lane" and the equipment in one turn. Riley read it
+    # word for word, the audit failed "Short turns", and twice the caller's "Buffalo, New York, dry van" was
+    # taken as the destination. One question about the pickup avoids both.
+    app, _, fakes = await otp_sent_app()
+    body = (await post(app, f"{BASE}/otp/verify", {"code": fakes.sender.last_code})).json()
+    assert body["say_hint"].count("?") == 1 and "picking up" in body["say_hint"]
+
+
 async def test_otp_code_with_spaces_is_accepted():
     app, _, fakes = await otp_sent_app()
     code = fakes.sender.last_code

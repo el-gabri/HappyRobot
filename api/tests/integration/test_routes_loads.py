@@ -371,6 +371,23 @@ async def test_a_late_second_complete_records_nothing(fake_tms):
     assert deps.store.get_or_create("run-0005", "production", None).outcome == Outcome.caller_hung_up
 
 
+async def test_a_pitched_carrier_who_walks_away_declined_the_load(fake_tms):
+    # Live S7 (2026-11-22): "not interested" after the pitch went to the engine as a decline, the engine
+    # asked for a number, and the carrier hung up. The classifier said negotiation_failed, which only the
+    # engine decides (no_deal), so the call ended as "other". A carrier who was pitched a load and left
+    # without a no_deal declined it.
+    app, deps, _ = await searched(fake_tms)
+    assert (await rate(app, "LD09001", "decline"))["decision"] == "ask_for_number"
+    await post(app, f"{BASE}/complete", {"classified_outcome": "negotiation_failed"})
+    assert state_of(deps).outcome == Outcome.carrier_declined
+
+
+async def test_a_classified_failed_negotiation_without_a_pitch_stays_other(fake_tms):
+    app, deps, _ = make_test_app(tms_port=fake_tms.port)
+    await post(app, "/v1/calls/run-0006/complete", {"classified_outcome": "negotiation_failed"})
+    assert deps.store.get_or_create("run-0006", "production", None).outcome == Outcome.other
+
+
 async def test_complete_uses_classification_when_api_has_no_outcome(fake_tms):
     app, deps, _ = make_test_app(tms_port=fake_tms.port)
     await post(app, "/v1/calls/run-0003/complete", {"classified_outcome": "caller_hung_up"})
