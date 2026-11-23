@@ -214,4 +214,4 @@ Round 4 changed only the pitch, the rate step and the booking turn. So the Versi
 - **Few audited live calls.** Platform audits keep grading live calls, but they sampled 1% until the last call, so only two live calls carry audit grades.
 - **A small live sample.** The calls are ten runs by one caller with one carrier over two days, which is enough to exercise every path but not to measure traffic.
 - **Three real bookings.** The plan approved one. The TMS can't cancel, so LD01171 and LD01210 wait for a rep in the queue.
-- **Three API fixes await a deploy.** The one-question hint, the walk-away reading and the lockout hint are committed and tested, and they reach callers after the next API deploy.
+- **Three API fixes not yet heard on a live call.** The one-question hint, the walk-away reading and the lockout hint went live with the API deploy of 2026-11-23 01:33 UTC (Railway deployment `72d567cd`). Its build passed, the smoke test passed 4 of 4, and the health check reads ok. The API tests cover all three, but no live call has run since the deploy.

@@ -42,14 +42,14 @@ No transcript holds a ceiling value or a ceiling word. S3 and S4 mention no load
    - The API also reads a classifier's `negotiation_failed` as `carrier_declined` when a load was pitched and the engine never said `no_deal`.
 4. **One question after verification (S5 audit).** The API's own verified hint asked for "the lane" and the equipment in one turn. Riley read it word for word, the audit failed "Short turns", and twice a caller's pickup city was taken as the destination.
    - The hint now asks only where they're picking up.
-   - This change is in the API, so callers hear it after the next deploy.
+   - This change is in the API. It went live with the API deploy of 2026-11-23 01:33 UTC.
 
 Items 1 to 3 shipped in Version 7 (development) and Version 8 (production), after the release gate passed 32/32 on Version 7 ([run 6](release-gate/2026-11-22-6u2sjyar32ud-run6.json)). PT04 and PT20 failed on Version 5 first, as the live calls did.
 
 Two minor points came up besides; one is fixed and one stays open:
 
 - Open: after an FMCSA reject, Riley gave the reason but didn't hang up; after a silence it offered to check another MC number.
-- After a lockout, the hint said "Someone from our team will follow up", but no task is queued for a locked call. Fixed after the final review: the hint now says to call back for a new code. Callers hear it after the next API deploy.
+- After a lockout, the hint said "Someone from our team will follow up", but no task is queued for a locked call. Fixed after the final review: the hint now says to call back for a new code. It went live with the same API deploy as item 4.
 
 ## Bookings
 
