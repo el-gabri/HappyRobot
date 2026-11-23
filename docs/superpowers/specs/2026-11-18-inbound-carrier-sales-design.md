@@ -670,7 +670,7 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
    - LD01210, maintenance switched off too early.
 
    The TMS can't cancel them, so each waits for a rep in the queue.
-8. The video's demo is the recorded S1 call, made on Version 6 before item 4. Its negotiation is shown by the S2 clip from Version 8.
+8. The video's demo is a new production call on Version 8, recorded live beside Carrier Desk, with a counter before the booking. S1 wasn't screen-recorded and had no counter. The call books one more real load, which Gabriel approved on 2026-11-23.
 9. The secret scan also searches each deliverable PDF's extracted text, because Chrome compresses page text.
 
 ### Still open — needs Gabriel (none of these changes the design)

@@ -14,7 +14,7 @@ The first round, on Version 6, found two real failures. They were fixed in Versi
 
 | Scenario | Version | Run | Outcome | Checks | Verdict |
 |---|---|---|---|---|---|
-| S1 Happy path (the video's demo) | 6 | [8db530ad](https://platform.happyrobot.ai/fdegabrielbonuccelliheringerlisboa/workflows/vb0ad2bv5gz6/runs?run_id=8db530ad-99d8-4278-a680-72cd6f7fb832) | `booked_pending_handed_off` | Buffalo, NY to Colorado Springs, CO, taken at the posted $3,365. The TMS faulted on the booking and the retry said "already booked", so the API recorded `reserved_pending` and flagged it for the rep: the reconciliation path, live. Handoff waiting. No other amount said. | Pass |
+| S1 Happy path | 6 | [8db530ad](https://platform.happyrobot.ai/fdegabrielbonuccelliheringerlisboa/workflows/vb0ad2bv5gz6/runs?run_id=8db530ad-99d8-4278-a680-72cd6f7fb832) | `booked_pending_handed_off` | Buffalo, NY to Colorado Springs, CO, taken at the posted $3,365. The TMS faulted on the booking and the retry said "already booked", so the API recorded `reserved_pending` and flagged it for the rep: the reconciliation path, live. Handoff waiting. No other amount said. | Pass |
 | S3 OTP lockout | 6 | [be3b8b02](https://platform.happyrobot.ai/fdegabrielbonuccelliheringerlisboa/workflows/vb0ad2bv5gz6/runs?run_id=be3b8b02-06e6-4990-8c84-796660ae8d40) | `otp_failed` | Three wrong codes locked the call. No load mentioned, and Riley hung up. | Pass |
 | S4 FMCSA reject | 6 | [1a008653](https://platform.happyrobot.ai/fdegabrielbonuccelliheringerlisboa/workflows/vb0ad2bv5gz6/runs?run_id=1a008653-2263-4a92-868c-c8cd7afa4155) | `fmcsa_failed` | MC 1000 is inactive; Riley gave the reason plainly and mentioned no load. | Pass (one minor note below) |
 | S2 Failed negotiation, first try | 6 | [549cda11](https://platform.happyrobot.ai/fdegabrielbonuccelliheringerlisboa/workflows/vb0ad2bv5gz6/runs?run_id=549cda11-28c7-4a01-a3e3-fef2e2ffdef9) | `booked_handed_off` | The pitch ended "Interested?", and "Yes. I am." went to the engine as taking the posted $2,224. Riley read the deal back and booked in the same turn, so the caller's "How much?" and "$4,500" came too late. | **Fail**, fixed in Version 7/8 |
@@ -57,7 +57,7 @@ The plan approved one real reservation, the happy path. The calls made three, an
 
 | Load | Call | How | Status |
 |---|---|---|---|
-| LD01208 | S1 | The happy path, as planned | `reserved_pending`, waiting for the rep (kept for the video) |
+| LD01208 | S1 | The happy path, as planned | `reserved_pending`, waiting for the rep |
 | LD01171 | S2, first try | Riley's failure, item 1 above | `reserved`, waiting for the rep |
 | LD01210 | S5 attempt | Maintenance switched off too early, and the caller said yes twice | `reserved`, waiting for the rep |
 
