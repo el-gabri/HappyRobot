@@ -21,7 +21,7 @@ What was tested, how, and what came out, for the inbound carrier sales line as i
 | Carrier Desk (Vitest) | 144 in 19 files | 144 passed | `npm test` in the App |
 | Secret scan | every value in `.env` | `clean: 14 values checked` | `./scripts/scan-secrets.sh` |
 
-The integration tests drive the API against `fake_tms`, a TCP server that injects the faults seen live: hangs, cut-off replies, junk lines, injected tokens, delayed close and server errors. The negotiation engine's ceiling rules are property-tested. Continuous integration runs both suites on every push and pull request, through `.github/workflows/ci.yml`.
+The integration tests drive the API against `fake_tms`, a TCP server that injects the faults seen live: hangs, cut-off replies, junk lines, injected tokens, delayed close and server errors. The negotiation engine's ceiling rules are property-tested. Continuous integration runs both suites on every push and pull request, through `.github/workflows/ci.yml`. Its first run, on the push of `feat/qa-deliverables`, passed: 457 API tests and 144 Carrier Desk tests ([run 45090075058](https://github.com/el-gabri/HappyRobot/actions/runs/45090075058)).
 
 ## Northstars
 
