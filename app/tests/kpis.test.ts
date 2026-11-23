@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { overview } from "@/lib/desk/kpis";
-import type { CallRow, TmsHealthRow } from "@/lib/desk/types";
+import type { CallRow, EventRow, TmsHealthRow } from "@/lib/desk/types";
 
 // Now: Friday 2026-11-20 14:00 CST. "Today" is 20 Nov; the last 7 days are 14–20 Nov.
 const NOW = new Date("2026-11-20T20:00:00.000Z");
@@ -126,7 +126,7 @@ it("gives null rates, not zeros, when there is nothing to divide", () => {
     fmcsaRejects: {},
     afterHoursShare: null,
   });
-  expect(empty.tms).toEqual({ faultRate: null, circuit: null, boardSize: null, boardAgeS: null, lastAt: null });
+  expect(empty.tms).toEqual({ faultRate: null, circuit: null, boardSize: null, boardAgeS: null, lastAt: null, outageCalls: 0 });
 });
 
 it("reads numbers that Twin sends as strings", () => {
@@ -154,5 +154,21 @@ it("summarizes TMS health from the newest snapshot and the faults across all sna
     boardSize: 50,
     boardAgeS: 30,
     lastAt: "2026-11-20T19:59:00.000Z",
+    outageCalls: 0,
   });
+});
+
+it("counts calls that hit a TMS outage in the window, leaving out maintenance and other environments", () => {
+  // Spec §17: the TMS panel shows faults absorbed against faults that reached a caller.
+  const outage = (id: string, reason: string): EventRow => ({
+    event_id: `e-${id}`, call_id: id, ts: "2026-11-20T15:01:00.000Z", type: "tms_unavailable",
+    actor: "system", load_id: null, amount: null, detail: { reason },
+  });
+  const calls = [
+    call({ call_id: "p1", outcome: "tms_unavailable" }),
+    call({ call_id: "p2", outcome: "tms_unavailable" }),
+    call({ call_id: "d1", outcome: "tms_unavailable", environment: "development" }),
+  ];
+  const result = overview(calls, [], NOW, ["production"], [outage("p1", "faults"), outage("p2", "maintenance"), outage("d1", "faults")]);
+  expect(result.tms.outageCalls).toBe(1);
 });

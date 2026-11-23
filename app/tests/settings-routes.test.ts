@@ -145,12 +145,12 @@ describe("policy", () => {
 
   it("saves a valid policy with who changed it, and audits the old and new values", async () => {
     const sent = backends();
-    expect((await put({ round1_pct: 0.41, round2_pct: 0.7, round3_pct: 0.9, round_to: 10 })).status).toBe(200);
+    expect((await put({ round1_pct: 0.41, round2_pct: 0.7, round3_pct: 0.9, round_to: 10, expected_updated_at: "2026-11-19T12:00:00.000Z" })).status).toBe(200);
     const [update, audit] = twinWrites(sent);
     expect(update).toBe(
       "update negotiation_policy set round1_pct = '0.41', round2_pct = '0.7', round3_pct = '0.9', round_to = '10'," +
         " updated_by = 'ops@example.com', updated_at = '2026-11-20T15:00:00.000Z'" +
-        " where policy_id = 'default' returning 1 as updated"
+        " where policy_id = 'default' and updated_at = '2026-11-19T12:00:00.000Z' returning 1 as updated"
     );
     expect(audit).toContain("'ops@example.com', 'policy.update', 'default'");
     expect(audit).toContain('"round1_pct":0.4,');
@@ -159,13 +159,28 @@ describe("policy", () => {
 
   it("creates the default row when it's missing", async () => {
     const sent = backends({ policy: [], updated: 0 });
-    expect((await put({ round1_pct: 0.41, round2_pct: 0.7, round3_pct: 0.9, round_to: 5 })).status).toBe(200);
-    const [, insert, audit] = twinWrites(sent);
+    expect((await put({ round1_pct: 0.41, round2_pct: 0.7, round3_pct: 0.9, round_to: 5, expected_updated_at: null })).status).toBe(200);
+    const [insert, audit] = twinWrites(sent);
     expect(insert).toBe(
       "insert into negotiation_policy (policy_id, round1_pct, round2_pct, round3_pct, round_to, updated_by, updated_at)" +
         " values ('default', '0.41', '0.7', '0.9', '5', 'ops@example.com', '2026-11-20T15:00:00.000Z')"
     );
     expect(audit).toContain("'policy.update'");
+  });
+
+  it("refuses a save made from a stale page, writing nothing", async () => {
+    // Plan 3 review: policy saves were last-write-wins.
+    const sent = backends();
+    const response = await put({ round1_pct: 0.41, round2_pct: 0.7, round3_pct: 0.9, round_to: 5, expected_updated_at: "2026-11-18T00:00:00.000Z" });
+    expect(response.status).toBe(409);
+    expect(twinWrites(sent)).toEqual([]);
+  });
+
+  it("answers 409 when someone else saves in between, and audits nothing", async () => {
+    const sent = backends({ updated: 0 });
+    const response = await put({ round1_pct: 0.41, round2_pct: 0.7, round3_pct: 0.9, round_to: 5, expected_updated_at: "2026-11-19T12:00:00.000Z" });
+    expect(response.status).toBe(409);
+    expect(twinWrites(sent)).toHaveLength(1);
   });
 
   it("returns the current policy", async () => {

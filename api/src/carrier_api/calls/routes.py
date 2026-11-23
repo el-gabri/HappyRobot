@@ -301,7 +301,7 @@ async def otp_send(call_id: str, body: OtpSendIn, request: Request) -> JSONRespo
 
 
 # --- otp/verify -------------------------------------------------------------------
-_VERIFIED_HINT = "Thanks, you're verified. What lane are you looking for, and what equipment are you running?"
+_VERIFIED_HINT = "Thanks, you're verified. Where are you picking up?"
 
 
 def _code_digits(raw: str | int | None) -> str:
@@ -778,6 +778,10 @@ async def _complete(deps: Deps, state: CallState, body: CompleteIn) -> dict:
             classified = Outcome((body.classified_outcome or "").strip().lower())
         except ValueError:
             classified = Outcome.other
+        if classified == Outcome.negotiation_failed and state.offered_load_ids:
+            # Only the engine fails a negotiation (no_deal), and it didn't: a carrier who was pitched a
+            # load and walked away declined it.
+            classified = Outcome.carrier_declined
         state.outcome = classified if classified in _CLASSIFIER_OUTCOMES else Outcome.other
     try:
         duration = int(float(body.duration_s)) if body.duration_s not in (None, "") else None

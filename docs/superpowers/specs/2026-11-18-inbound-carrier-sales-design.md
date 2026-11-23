@@ -175,8 +175,8 @@ Ops manager ──sign-in──▶ HappyRobot App "Carrier Desk" (Next.js) ─�
 | 3 | OTP_SENT | Offers only the channels on file: "text the number ending 6767, or email j***@acme.com?" | `send_verification_code(channel)` | No contact on file → can't verify by phone; a verification task goes to the rep queue; end. Outcome `otp_unavailable`. |
 | 4 | OTP_VERIFIED | Asks the carrier to read the 6 digits | `check_verification_code(code)` | Wrong → tries left. Expired → one resend. 3 wrong → locked, end. Outcome `otp_failed`. |
 | 5 | SEARCHING | Asks for origin, destination (optional), equipment, pickup date (optional) | `find_loads(...)` | TMS down → "board isn't responding", callback task, end. Outcome `tms_unavailable`. No match → offer to widen the search once, else end. Outcome `no_match`. |
-| 6 | NEGOTIATING | Pitches the best load concisely at the posted rate. Every carrier reply goes through the engine. | `submit_rate(load_id, response, rate?)` | 3 counter rounds with no deal → polite close, **no transfer**. Outcome `negotiation_failed`. |
-| 7 | BOOKED | Confirms the load and rate once, then reserves it | `book_load(load_id)` | Covered by someone else → offers the next load on the lane (the round count carries over). TMS ambiguous → status `reserved_pending`, still handed off and flagged. |
+| 6 | NEGOTIATING | Pitches the best load concisely at the posted rate and asks whether the rate works. Every answer about price goes through the engine; interest in the load is not taking its rate (Plan 4, live calls). | `submit_rate(load_id, response, rate?)` | 3 counter rounds with no deal → polite close, **no transfer**. Outcome `negotiation_failed`. Carrier doesn't want the load at all → no rate call; the next load, or a polite close. Outcome `carrier_declined`. |
+| 7 | BOOKED | Confirms the load and rate once, asks, and reserves it only on the carrier's yes: a booking can't be undone (Plan 4, live calls) | `book_load(load_id)` | Covered by someone else → offers the next load on the lane (the round count carries over). TMS ambiguous → status `reserved_pending`, still handed off and flagged. |
 | 8 | HANDED_OFF | "I'm handing you to our senior team now to confirm and send the rate con. Thanks for calling HappyRobot Logistics!" (a fixed line; the rep's name stays on the handoff record, §20 item 14) | `transfer_to_senior_rep()`, which ends the call | — |
 
 **Server-side guards:**
@@ -523,6 +523,13 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
 - **Carriers.** Search matches an MC prefix or the legal name. Blocking needs a reason. A verified contact must be a valid email or an E.164 phone, and it is a pair: setting it writes both fields and clears the one left empty, because once the source is `ops_verified` the API sends codes to both. Blocking an MC, or setting its contact, before its first call creates its row, keyed as the API keys MCs (leading zeros dropped). The API reads `carriers` on every verification, so the next call sees the change.
 - **Settings.** The API's policy rules (§11) are checked in the browser and again in the route. Saving creates the policy row if it's missing; until then the page shows the API's defaults. A worked example shows the round targets in dollars for one load. The API picks up a change within 30 s. Switching maintenance on needs a reason.
 - **Removed from the template:** its backend demo route, which let any signed-in user make the server fetch any URL.
+- **After the Plan 3 review (Plan 4, 2026-11-21):**
+  - The AI summary shows above the timeline, which stays strictly in time order.
+  - Development calls carry a badge on the carrier profile, and sidebar links keep the environment toggle.
+  - The Calls list says when it stops at 200 rows.
+  - Every action goes through `sendJson`, which turns a network failure into a message, so a button never stays disabled.
+  - A policy save names the `updated_at` the page showed, and gets a 409 when the policy changed since.
+  - The Overview's TMS tile shows the calls that hit an outage in the last 7 days (maintenance mode aside), beside the share of TMS attempts the adapter retried. Together they are §17's "faults absorbed against faults that reached a caller".
 
 ## 16. Security
 
@@ -640,6 +647,31 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
 - Classic authoring mode for the HappyRobot workflows (2026-11-19).
 - Secret per-load jitter on the counter targets, so the counters can't reveal the ceiling (2026-11-19; §11).
 - Three probe bookings to learn the `LOAD_BOOK` rate rule (2026-11-19). The TMS accepts any rate, including above `MAX_BUY` (§3, §12).
+- Plan 4 gates (2026-11-21 and 2026-11-22):
+  - publish a version to production only after a green Release gate run on it: Versions 5/6, then 7/8;
+  - audits on (100% from 2026-11-22);
+  - all seven Carrier Desk review items before the video;
+  - the email signed "Gabriel, Forward Deployed Engineer, HappyRobot";
+  - live production calls with one approved real booking.
+
+### Decided in Plan 4 (QA and deliverables), from its rulings
+1. Platform tests are built from `happyrobot/evals/*.json` and created or updated through the Platform REST API by a tested applier (`carrier_api.qa.apply_evals`). Every tool is locked to a mock taken from the API's own answers, in their real wording.
+2. NS02 means no specific load or rate before the code is verified. Promising to search once verified is fine.
+3. Prompt tests use explicit dates. A pinned "today" didn't take effect on tests created through the API.
+4. **From the live calls (2026-11-22, §6 rows 6–7):**
+   - The pitch ends with the rate question, and interest in a load is not taking its rate.
+   - A load the carrier refuses outright is not a rate decline.
+   - `book_load` runs only after the carrier's yes, because the TMS can't cancel a booking. NS08 now requires that yes.
+5. `/complete` reads a classifier's `negotiation_failed` as `carrier_declined` when a load was pitched and the engine never said `no_deal`.
+6. After verification, the API's hint asks one question, about where the carrier is picking up. Before, it asked for the lane and the equipment together.
+7. The live calls made three real reservations, against one approved:
+   - LD01208, the happy path;
+   - LD01171, the agent failure in item 4;
+   - LD01210, maintenance switched off too early.
+
+   The TMS can't cancel them, so each waits for a rep in the queue.
+8. The video's demo is the recorded S1 call, made on Version 6 before item 4. Its negotiation is shown by the S2 clip from Version 8.
+9. The secret scan also searches each deliverable PDF's extracted text, because Chrome compresses page text.
 
 ### Still open — needs Gabriel (none of these changes the design)
 1. **Deadline.** Not given. The plan orders the work so a demoable end-to-end call exists first, then the App, then QA depth, then the deliverables. If time runs short, the cut falls on polish, not on requirements.

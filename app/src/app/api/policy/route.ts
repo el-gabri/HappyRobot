@@ -33,6 +33,9 @@ async function currentPolicy(): Promise<StoredPolicy> {
   };
 }
 
+const stale = () =>
+  NextResponse.json({ error: "Someone else changed the policy. Reload to see it before saving." }, { status: 409 });
+
 export async function GET(_request: NextRequest) {
   return guarded(async () => NextResponse.json({ policy: await currentPolicy() }));
 }
@@ -43,13 +46,24 @@ export async function GET(_request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   return guarded(async (user) => {
-    const checked = validatePolicy(await request.json().catch(() => null));
+    const input = await request.json().catch(() => null);
+    const checked = validatePolicy(input);
     if (!checked.ok) throw new BadRequest(checked.errors.join("; "));
     const policy = checked.value;
+    // The page sends the updated_at it showed (null for the API's defaults). Saving over a newer
+    // policy would undo someone else's change, so a mismatch, here or at the conditional update, is a 409.
+    const expected = (input as { expected_updated_at?: unknown }).expected_updated_at;
     const before = await currentPolicy();
+    if (expected !== before.updated_at) return stale();
     const stamp = { updated_by: user.email, updated_at: new Date() };
-    const changed = await twinUpdate("negotiation_policy", DEFAULT_ROW, { ...policy, ...stamp });
-    if (changed === 0) await twinInsert("negotiation_policy", { policy_id: "default", ...policy, ...stamp });
+    if (before.updated_at === null) {
+      await twinInsert("negotiation_policy", { policy_id: "default", ...policy, ...stamp });
+    } else {
+      const changed = await twinUpdate(
+        "negotiation_policy", { ...DEFAULT_ROW, updated_at: `eq.${before.updated_at}` }, { ...policy, ...stamp }
+      );
+      if (changed === 0) return stale();
+    }
     await audit(user.email, "policy.update", "default", { before: values(before), after: policy });
     return NextResponse.json({ policy: { ...policy, updated_by: user.email, updated_at: stamp.updated_at.toISOString() } });
   });

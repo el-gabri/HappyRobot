@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { sendJson } from "@/components/desk/send";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,14 +20,12 @@ type Action = "accept" | "confirm" | "release";
 
 /** `from` is the status the card shows: if Twin has moved on since, the route answers 409 and changes nothing. */
 async function send(id: string, action: Action, from: HandoffRow["status"], reason?: string): Promise<string | null> {
-  const response = await fetch(`/api/queue/${id}`, {
+  const result = await sendJson(`/api/queue/${id}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ action, reason, from }),
   });
-  if (response.ok) return null;
-  const body = (await response.json().catch(() => ({}))) as { error?: string };
-  return body.error ?? `Request failed (${response.status}).`;
+  return result.ok ? null : result.error;
 }
 
 function HandoffCard({ handoff, onDone }: { handoff: HandoffRow; onDone: () => void }) {
@@ -35,8 +35,12 @@ function HandoffCard({ handoff, onDone }: { handoff: HandoffRow; onDone: () => v
 
   async function run(action: Action) {
     setBusy(true);
-    const error = await send(handoff.handoff_id, action, handoff.status, action === "release" ? reason : undefined);
-    setBusy(false);
+    let error: string | null;
+    try {
+      error = await send(handoff.handoff_id, action, handoff.status, action === "release" ? reason : undefined);
+    } finally {
+      setBusy(false);
+    }
     if (error) {
       toast.error(error);
     } else {

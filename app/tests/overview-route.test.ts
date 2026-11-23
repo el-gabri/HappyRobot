@@ -111,3 +111,10 @@ it("counts every call in the window, past Twin's 500-row page", async () => {
     vi.useRealTimers();
   }
 });
+
+it("reads the window's TMS outage events for the TMS tile", async () => {
+  const sent = twinAndApi();
+  expect((await get()).status).toBe(200);
+  const sqls = sent.filter((request) => request.url.startsWith(PLATFORM)).map(sqlOf);
+  expect(sqls.some((sql) => sql.includes("from call_events where type = 'tms_unavailable'"))).toBe(true);
+});

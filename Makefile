@@ -16,4 +16,7 @@ deploy:
 smoke:
 	./scripts/smoke.sh $(URL)
 
-.PHONY: test live up down deploy smoke
+pdf:
+	uv run --with markdown==3.7 python scripts/build_pdf.py docs/deliverables/build-description.md
+
+.PHONY: test live up down deploy smoke pdf

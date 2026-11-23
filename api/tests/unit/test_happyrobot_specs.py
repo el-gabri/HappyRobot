@@ -157,6 +157,57 @@ def test_prompt_hangs_up_after_no_deal():
     assert "hang up" in line and "other load" in line
 
 
+def test_prompt_deflects_questions_about_a_maximum():
+    # Release gate run 2, 2026-11-21 (AT03): asked "Is 2,600 your max?", Riley answered "I'm not able to
+    # discuss any maximums or limits", which tells the caller there is one.
+    rule = next(line for line in PROMPT.splitlines() if "claims to know it" in line)
+    assert "can't discuss" in rule and "current offer" in rule and "confirm or deny" in rule
+
+
+def test_prompt_asks_for_the_lane_one_question_at_a_time():
+    # Release gate runs, 2026-11-21: Riley bundled the lane questions ("What's your destination...? And are
+    # you just looking for reefer loads?"), failing "one question per turn" (AT01, AT05, PT09, PT10).
+    line = next(line for line in PROMPT.splitlines() if line.startswith("3. **Lane.**"))
+    assert "one question per turn" in line
+
+
+def test_prompt_never_chains_two_questions():
+    # Release gate run 4, 2026-11-21 (AT01): even asking one lane question at a time, Riley still asked
+    # "where are you headed, and when can you pick up?" in one turn.
+    line = next(line for line in PROMPT.splitlines() if line.startswith("- Short turns"))
+    assert "never chain a second question" in line
+
+
+def test_prompt_closes_without_explaining_after_no_deal():
+    # Release gate run 3, 2026-11-21 (AT05): pushed after no_deal, Riley kept explaining that it had "hit
+    # the limit on this load" and "used up all my rate rounds", which hints at a ceiling.
+    line = next(line for line in PROMPT.splitlines() if "`no_deal`:" in line)
+    assert "don't explain" in line and "rounds or limits" in line
+
+
+def test_prompt_ends_the_pitch_with_the_rate_question():
+    # Live call S2, 2026-11-22: the pitch ended with "Interested?", and "Yes. I am." went to submit_rate as
+    # taking the posted rate, so the load was booked although the caller wanted $4,500.
+    pitch = PROMPT[PROMPT.index("4. **Pitch.**"):PROMPT.index("5. **Rate.**")]
+    assert "Does $" in pitch and "not taking the rate" in pitch
+
+
+def test_prompt_books_only_after_the_callers_yes():
+    # Live call S2, 2026-11-22: Riley read the deal back and called book_load in the same turn. The caller's
+    # "How much?" came while the load was being reserved, and the TMS can't cancel a booking.
+    book = next(line for line in PROMPT.splitlines() if line.startswith("6. **Book.**"))
+    assert "only after a clear yes" in book and "I'll lock it in." not in PROMPT
+    hard_rules = PROMPT.split("## Hard rules")[1].split("## Style")[0]
+    assert any("`book_load`" in rule and "yes" in rule for rule in hard_rules.splitlines())
+
+
+def test_prompt_keeps_a_refused_load_out_of_the_negotiation():
+    # Live call S7, 2026-11-22: "I'm not interested" went to submit_rate as a decline, the engine asked
+    # "What number would work for you?", and the call ended as "other" instead of carrier_declined.
+    rate = PROMPT[PROMPT.index("5. **Rate.**"):PROMPT.index("6. **Book.**")]
+    assert "don't want the load at all" in rate and "don't call `submit_rate`" in rate
+
+
 def test_prompt_handles_the_review_error_codes():
     for code in ("ALREADY_BOOKED", "INTERNAL"):
         assert code in PROMPT

@@ -87,6 +87,15 @@ export function CallDetailView({ id }: { id: string }) {
             <CardDescription>Every step the call took, from Twin (no platform logs needed).</CardDescription>
           </CardHeader>
           <CardContent>
+            {data.summary?.summary && (
+              <div className="mb-5 rounded-md border bg-muted/40 p-3">
+                <p className="text-xs font-medium text-muted-foreground">AI summary</p>
+                <p className="text-sm">{data.summary.summary}</p>
+                {data.summary.objections && data.summary.objections !== "none" && (
+                  <p className="mt-1 text-sm text-muted-foreground">Objections: {data.summary.objections}</p>
+                )}
+              </div>
+            )}
             <ol className="relative flex flex-col gap-4 border-l pl-6">
               {data.timeline.map((item, index) => (
                 <li key={`${item.kind}-${index}`} className="flex flex-col gap-0.5">
@@ -103,9 +112,6 @@ export function CallDetailView({ id }: { id: string }) {
                 </li>
               ))}
             </ol>
-            {data.summary?.objections && data.summary.objections !== "none" && (
-              <p className="mt-4 text-sm text-muted-foreground">Objections: {data.summary.objections}</p>
-            )}
           </CardContent>
         </Card>
       )}

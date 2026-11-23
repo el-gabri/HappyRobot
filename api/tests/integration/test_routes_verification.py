@@ -229,6 +229,15 @@ async def test_otp_verify_happy_path():
     assert any(op[1] == "call_events" and op[2]["type"] == "otp_verified" for op in fakes.writer.critical)
 
 
+async def test_the_verified_hint_asks_one_question():
+    # Live call S5, 2026-11-22: the hint asked for "the lane" and the equipment in one turn. Riley read it
+    # word for word, the audit failed "Short turns", and twice the caller's "Buffalo, New York, dry van" was
+    # taken as the destination. One question about the pickup avoids both.
+    app, _, fakes = await otp_sent_app()
+    body = (await post(app, f"{BASE}/otp/verify", {"code": fakes.sender.last_code})).json()
+    assert body["say_hint"].count("?") == 1 and "picking up" in body["say_hint"]
+
+
 async def test_otp_code_with_spaces_is_accepted():
     app, _, fakes = await otp_sent_app()
     code = fakes.sender.last_code
@@ -256,6 +265,20 @@ async def test_otp_verify_without_send():
     body = (await post(app, f"{BASE}/otp/verify", {"code": "123456"})).json()
     assert body["error"]["code"] == "OTP_REQUIRED"
     assert body["error"]["say_hint"] == "I haven't sent a code yet. Should I text it or email it?"
+
+
+async def test_a_locked_call_promises_no_follow_up_it_does_not_queue():
+    # Final review (live call S3): the lockout hint said "Someone from our team will follow up", but a
+    # lockout queues no task, so the carrier would wait for a call that never comes. It now tells them
+    # how to go on themselves.
+    app, _, fakes = await otp_sent_app()
+    bad = wrong(fakes.sender.last_code)
+    for _ in range(3):
+        body = (await post(app, f"{BASE}/otp/verify", {"code": bad})).json()
+        fakes.clock.advance(6)
+    assert body["locked"] is True
+    assert "follow up" not in body["say_hint"].lower() and "call back" in body["say_hint"].lower()
+    assert not fakes.writer.rows("handoffs")
 
 
 async def test_otp_three_wrong_codes_lock_and_record_outcome():

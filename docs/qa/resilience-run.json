@@ -1,0 +1,23 @@
+{
+  "operations": 200,
+  "answered": 199,
+  "failed": 1,
+  "failures": {
+    "TmsUnavailable": 1
+  },
+  "attempts": 228,
+  "faults": {
+    "timeouts": 7,
+    "partials": 11,
+    "malformed": 11,
+    "server_errors": 0,
+    "errors": 0
+  },
+  "raw_fault_rate": 0.12719298245614036,
+  "success_rate": 0.995,
+  "p50_ms": 274,
+  "p95_ms": 3871,
+  "circuit_opens": 0,
+  "started_at": "2026-11-21T05:22:30+00:00",
+  "finished_at": "2026-11-21T05:24:38+00:00"
+}

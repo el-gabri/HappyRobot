@@ -4,10 +4,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { sendJson } from "@/components/desk/send";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { outcomeBadge } from "@/components/desk/calls-view";
+import { Badge } from "@/components/ui/badge";
 import { statusBadge } from "@/components/desk/carriers-view";
 import { DataBanner } from "@/components/desk/data-banner";
 import { FetchError, usePoll } from "@/components/desk/use-poll";
@@ -35,20 +38,22 @@ export function CarrierProfileView({ mc }: { mc: string }) {
 
   async function act(body: Record<string, string>, success: string) {
     setBusy(true);
-    const response = await fetch(`/api/carriers/${mc}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    setBusy(false);
-    if (response.ok) {
-      toast.success(success);
-      setReason("");
-      setEmail("");
-      setPhone("");
-    } else {
-      const problem = (await response.json().catch(() => ({}))) as { error?: string };
-      toast.error(problem.error ?? `Request failed (${response.status}).`);
+    try {
+      const result = await sendJson(`/api/carriers/${mc}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (result.ok) {
+        toast.success(success);
+        setReason("");
+        setEmail("");
+        setPhone("");
+      } else {
+        toast.error(result.error);
+      }
+    } finally {
+      setBusy(false);
     }
     void mutate();
   }
@@ -183,7 +188,8 @@ export function CarrierProfileView({ mc }: { mc: string }) {
             {data.calls.map((call) => (
               <Link key={call.call_id} href={`/calls/${call.call_id}`} className="flex flex-wrap items-center gap-2 hover:underline">
                 {chicagoTime(call.started_at)} · {call.lane_origin ?? "—"} → {call.lane_destination ?? "any"} ·{" "}
-                {money(call.agreed_rate ?? call.posted_rate)} {outcomeBadge(call.outcome)}
+                {money(call.agreed_rate ?? call.posted_rate)} {outcomeBadge(call.outcome)}{" "}
+                {call.environment === "development" && <Badge variant="outline">development</Badge>}
               </Link>
             ))}
           </CardContent>

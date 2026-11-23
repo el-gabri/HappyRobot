@@ -46,7 +46,7 @@ export function CallsView() {
   if (/^\d{1,8}$/.test(mc)) filters.set("mc", mc);
   if (from) filters.set("from", from);
   if (to) filters.set("to", to);
-  const { data, error } = usePoll<{ calls: CallRow[] }>(`/api/calls?${filters.toString()}`);
+  const { data, error } = usePoll<{ calls: CallRow[]; truncated?: boolean }>(`/api/calls?${filters.toString()}`);
 
   return (
     <div className="flex flex-col gap-4">
@@ -81,6 +81,9 @@ export function CallsView() {
         </label>
       </div>
       <DataBanner error={error} hasData={Boolean(data)} />
+      {data?.truncated && (
+        <p className="text-xs text-muted-foreground">Showing the latest 200 calls. Narrow the dates to see older ones.</p>
+      )}
       <Table>
         <TableHeader>
           <TableRow>
