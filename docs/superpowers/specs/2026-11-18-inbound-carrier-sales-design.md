@@ -612,7 +612,7 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
 | 2 | Build description (IT and business) | `docs/deliverables/build-description.md` (+ PDF) | Architecture, security, data, operations, KPIs, QA results, the justification for the external service, rollout plan |
 | 3 | Code repository | `github.com/el-gabri/HappyRobot` | **Must be made private before submission**; reviewers invited |
 | 4 | Workflow link | platform URL of "Inbound Carrier Sales" | Live, published |
-| 5 | Walkthrough video (~5 min) | recorded by Gabriel | Script in `docs/deliverables/video-script.md`: demo 2 min, dashboard 1 min, QA 1 min, wrap-up 1 min |
+| 5 | Walkthrough video (~5 min planned, 8:03 recorded) | recorded by Gabriel on 2026-11-23, in one take | Script and chapters in `docs/deliverables/video-script.md`: demo 2:44, dashboard 2:15, QA 1:18, wrap-up 1:46 |
 
 ## 20. Decisions
 
@@ -653,6 +653,7 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
   - all seven Carrier Desk review items before the video;
   - the email signed "Gabriel, Forward Deployed Engineer, HappyRobot";
   - live production calls with one approved real booking.
+- The video as one continuous take with no voice-over, kept whole at 8:03 rather than cut to the ~5 minutes planned (2026-11-23).
 
 ### Decided in Plan 4 (QA and deliverables), from its rulings
 1. Platform tests are built from `happyrobot/evals/*.json` and created or updated through the Platform REST API by a tested applier (`carrier_api.qa.apply_evals`). Every tool is locked to a mock taken from the API's own answers, in their real wording.
@@ -669,8 +670,8 @@ The prompt, tool specs, northstars and test definitions are kept in `happyrobot/
    - LD01171, the agent failure in item 4;
    - LD01210, maintenance switched off too early.
 
-   The TMS can't cancel them, so each waits for a rep in the queue.
-8. The video's demo is the recorded S1 call, made on Version 6 before item 4. Its negotiation is shown by the S2 clip from Version 8.
+   The TMS can't cancel them, so they stay reserved. Gabriel released their handoffs from the queue on 2026-11-23.
+8. The video's demo is a new production call on Version 8, recorded live beside Carrier Desk, with a counter before the booking. S1 wasn't screen-recorded and had no counter. The call books one more real load, which Gabriel approved on 2026-11-23. The demo booked LD01218. A first take had already booked LD01221 before it was dropped, so the recording day made two reservations.
 9. The secret scan also searches each deliverable PDF's extracted text, because Chrome compresses page text.
 
 ### Still open — needs Gabriel (none of these changes the design)

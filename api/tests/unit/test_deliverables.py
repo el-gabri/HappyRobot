@@ -122,38 +122,47 @@ def test_email_is_short():
 # --- Video script (Task 12) ---
 
 TIME = re.compile(r"^(\d+):([0-5]\d)$")
+RECORDING_S = 8 * 60 + 3  # the recorded take, one continuous 8:03 (2026-11-23)
 
 
-def timed_segments(text: str) -> list[tuple[str, int, int]]:
-    """The script table's rows whose first two cells are m:ss, grouped by their Segment cell, in order:
-    [(segment, first start in seconds, last end in seconds)]."""
-    segments: list[list] = []
+def timed_rows(text: str) -> list[tuple[str, int, int]]:
+    """The script table's rows whose first two cells are m:ss, in order: [(segment, start s, end s)]."""
+    rows = []
     for line in text.splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if len(cells) < 3:
             continue
         start, end = TIME.match(cells[0]), TIME.match(cells[1])
-        if not (start and end):
-            continue
-        start_s, end_s = (int(m.group(1)) * 60 + int(m.group(2)) for m in (start, end))
-        if segments and segments[-1][0] == cells[2]:
+        if start and end:
+            start_s, end_s = (int(m.group(1)) * 60 + int(m.group(2)) for m in (start, end))
+            rows.append((cells[2], start_s, end_s))
+    return rows
+
+
+def timed_segments(text: str) -> list[tuple[str, int, int]]:
+    """timed_rows grouped by their Segment cell, in order: [(segment, first start, last end)]."""
+    segments: list[list] = []
+    for segment, start_s, end_s in timed_rows(text):
+        if segments and segments[-1][0] == segment:
             segments[-1][2] = end_s
         else:
-            segments.append([cells[2], start_s, end_s])
+            segments.append([segment, start_s, end_s])
     return [tuple(s) for s in segments]
 
 
 def test_timed_segments_groups_rows_by_segment():
     table = "| Start | End | Segment |\n|---|---|---|\n| 0:00 | 0:30 | A |\n| 0:30 | 1:05 | A |\n| 1:05 | 2:00 | B |"
+    assert timed_rows(table) == [("A", 0, 30), ("A", 30, 65), ("B", 65, 120)]
     assert timed_segments(table) == [("A", 0, 65), ("B", 65, 120)]
 
 
-def test_video_script_fits_five_minutes():
-    segments = timed_segments(doc("docs/deliverables/video-script.md"))
-    assert [s[0] for s in segments] == ["Demo", "Dashboard", "QA", "Wrap-up"]
-    for (_, start, end), (want_start, want_end) in zip(segments, [(0, 120), (120, 180), (180, 240), (240, 300)]):
-        assert abs(start - want_start) <= 15 and abs(end - want_end) <= 15
-    assert segments[-1][2] <= 315
+def test_video_script_is_the_one_continuous_take():
+    script = doc("docs/deliverables/video-script.md")
+    rows = timed_rows(script)
+    assert [s[0] for s in timed_segments(script)] == ["Demo", "Dashboard", "QA", "Wrap-up"]
+    assert rows[0][1] == 0 and rows[-1][2] == RECORDING_S
+    assert all(row[1] < row[2] for row in rows)
+    assert all(before[2] == after[1] for before, after in zip(rows, rows[1:])), "the take has no gaps or cuts"
 
 
 def test_video_shows_every_hard_requirement():

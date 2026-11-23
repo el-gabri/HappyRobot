@@ -17,7 +17,8 @@ Thank you for the Deployment Strategy session. Since then we've built Riley, an 
 
 - The workflow: https://platform.happyrobot.ai/fdegabrielbonuccelliheringerlisboa/workflows/vb0ad2bv5gz6/editor/kcnzn6uvb7x7
 - Carrier Desk, the operations dashboard: https://warm-quarry-zufim.happyrobot.dev
-- The attached 5-minute walkthrough video and build description (PDF)
+- The 8-minute walkthrough video, in one take: 0:20 the live call, 2:44 its audit trail, 3:34 the rep queue, 4:31 the scorecard, 4:59 QA, 7:22 the pilot
+- The attached build description (PDF)
 
 **Proposed next step: a 2-week pilot**
 
