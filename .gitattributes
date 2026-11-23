@@ -1,0 +1,6 @@
+# Keep LF line endings in the repo and in checkouts so shell scripts and the
+# Docker build work from Windows checkouts too.
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.jpg binary

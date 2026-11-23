@@ -1,0 +1,25 @@
+{
+  "content": [
+    {
+      "_links": {"basics": {"href": "https://mobile.fmcsa.dot.gov/qc/services/carriers/1234567/basics"}},
+      "carrier": {
+        "allowedToOperate": "Y",
+        "bipdInsuranceOnFile": "1000",
+        "bipdInsuranceRequired": "Y",
+        "bipdRequiredAmount": "750",
+        "brokerAuthorityStatus": "N",
+        "commonAuthorityStatus": "A",
+        "contractAuthorityStatus": "N",
+        "dbaName": null,
+        "dotNumber": 1234567,
+        "legalName": "ACME FREIGHT LLC",
+        "oosDate": null,
+        "phyCity": "CHICAGO",
+        "phyState": "IL",
+        "safetyRating": "S",
+        "statusCode": "A"
+      }
+    }
+  ],
+  "retrievalDate": "2026-11-18T12:37:39.304+0000"
+}

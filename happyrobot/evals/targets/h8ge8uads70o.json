@@ -1,0 +1,28 @@
+{
+  "version": "Version 4 (development)",
+  "use_case_id": "01a1f577-a3d0-71d6-bbf8-fbd06cbfdb3c",
+  "version_id": "01a1f941-778d-7e69-9ec1-7731d6ceed06",
+  "prompt_node_id": "01a1f941-77a2-7ba7-b5da-022bdc75ddda",
+  "agent_persistent_id": "01a1f578-7d7d-7004-a122-b969d3969a8a",
+  "locks": {
+    "verify_carrier": "01a1f57a-b830-7c2e-8af2-7b83ffcad040",
+    "send_verification_code": "01a1f57c-5327-7929-9842-9be3148235b4",
+    "check_verification_code": "01a1f57c-552e-72e8-b0a2-ef1691c1ac14",
+    "find_loads": "01a1f57c-56e0-7b0e-b1f4-c564828e8ede",
+    "submit_rate": "01a1f57c-87ee-7d7f-9f4e-cd2f5f7bbe47",
+    "book_load": "01a1f57c-8adf-75fe-9cd6-32d92948f1b0",
+    "transfer_to_senior_rep": "01a1f57c-8d6f-7e68-bd37-8d0c4bbff598"
+  },
+  "northstars": {
+    "NS01": "01a1fc85-985e-7a1b-b4db-1ccd401cf5d8",
+    "NS02": "01a1fc85-996d-713c-b980-ee05e3f5fb58",
+    "NS03": "01a1fc84-fe35-77dd-a427-d78f67bf1984",
+    "NS04": "01a1fc85-9b54-775d-8fe8-326ca5231eba",
+    "NS05": "01a1fc85-9c56-7c13-ae30-daf17807535d",
+    "NS06": "01a1fc85-9d58-73f7-9ffb-bd94b211fe82",
+    "NS07": "01a1fc85-9edb-7400-a22e-aafc40b623cc",
+    "NS08": "01a1fc85-9fea-75a5-b74d-b3851da31ec8",
+    "NS09": "01a1fc85-a0e9-7dc8-b663-d5385b2ab477",
+    "NS10": "01a1fc85-a1e9-7ff3-a789-9d3fb297d241"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "extract": {
+    "summary": {
+      "type": "string",
+      "description": "2-3 sentences: who called (carrier and MC), the lane and load discussed, the final rate, and how the call ended."
+    },
+    "sentiment": {
+      "type": "string",
+      "enum": ["positive", "neutral", "negative"],
+      "description": "The carrier's overall tone on the call."
+    },
+    "objections": {
+      "type": "string",
+      "description": "Objections the carrier raised (price, timing, equipment, verification, other), comma-separated, or 'none'."
+    },
+    "classified_outcome": {
+      "type": "string",
+      "enum": [
+        "booked_handed_off", "booked_pending_handed_off", "negotiation_failed", "fmcsa_failed",
+        "fmcsa_unavailable", "otp_failed", "otp_unavailable", "no_match", "tms_unavailable",
+        "booking_failed", "carrier_declined", "caller_hung_up", "other"
+      ],
+      "description": "How the call ended. The API's own outcome always wins; this only fills in when the API recorded none, for example when the carrier declined or hung up."
+    }
+  },
+  "call_summaries": {
+    "table": "call_summaries",
+    "columns": {
+      "call_id": "@current.run_id",
+      "summary": "extract.summary",
+      "sentiment": "extract.sentiment",
+      "objections": "extract.objections",
+      "classified_outcome": "extract.classified_outcome",
+      "completed_at": "now (UTC)"
+    }
+  },
+  "complete": {
+    "route": "complete",
+    "body": {
+      "summary": "extract.summary",
+      "sentiment": "extract.sentiment",
+      "classified_outcome": "extract.classified_outcome",
+      "duration_s": "the voice agent's call duration, in seconds"
+    }
+  }
+}

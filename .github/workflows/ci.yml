@@ -1,0 +1,27 @@
+# Runs both test suites on every push and pull request. Neither job needs a secret:
+# the API's tests run against a fake TMS with FMCSA and Twin mocked (the live contract tests stay out
+# through pytest's addopts), and the App's tests stub Twin and the API.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: API tests
+        run: cd api && uv run pytest -q
+
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Carrier Desk tests (the mirrored copy in app/)
+        run: cd app && npm ci && npm test

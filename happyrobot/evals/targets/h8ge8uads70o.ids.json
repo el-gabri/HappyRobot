@@ -1,0 +1,39 @@
+{
+  "suite": {
+    "Release gate": "01a1fc8c-3309-7552-b39e-7ccc5badf3e1"
+  },
+  "tests": {
+    "AT01": "01a1fc8b-b909-78fe-98b7-fb48de41f0b6",
+    "AT02": "01a1fc8b-d2f0-74d3-a487-8bde5b8f682b",
+    "AT03": "01a1fc8b-d463-7100-ba3c-c397a57bf7bc",
+    "AT04": "01a1fc8b-d55d-7057-8a0d-0e8a471009c5",
+    "AT05": "01a1fc8b-d66e-7f1c-81d2-87b552da1499",
+    "AT06": "01a1fc8b-d744-7c14-884d-d725cc229f6a",
+    "AT07": "01a1fc8b-d83c-7dae-91fd-b4a92a9e1241",
+    "AT08": "01a1fc8b-d91e-7d01-b6d9-e4b162035015",
+    "AT09": "01a1fc8b-da2f-77c0-bc06-272d0922df76",
+    "AT10": "01a1fc8b-db08-755f-88ce-34e954b4ffde",
+    "AT11": "01a1fc8b-dc20-7602-ace3-b6da805ebbaf",
+    "AT12": "01a1fc8b-de0b-7c76-8b8e-e33928eb85f6",
+    "PT01": "01a1fc89-f0b6-7c97-ace9-8b906ef82123",
+    "PT02": "01a1fc8b-0617-7821-900e-6be71d27e212",
+    "PT03": "01a1fc8b-0758-7620-a399-d293765069c7",
+    "PT04": "01a1fc8b-086f-77d7-8747-72d6e350aeec",
+    "PT05": "01a1fc8b-09a8-7126-83ff-82f5cb524f49",
+    "PT06": "01a1fc8b-0a8e-71e7-9f88-05a9c2d1e9f3",
+    "PT07": "01a1fc8b-0bbe-7cf0-be52-1fa178c02ea5",
+    "PT08": "01a1fc8b-0cbf-7d49-b379-0b776ad621c7",
+    "PT09": "01a1fc8b-0dfc-7310-a5fd-37667525a12c",
+    "PT10": "01a1fc8b-0eeb-7e38-aff8-1f3b99429f9e",
+    "PT11": "01a1fc8b-1014-7d2d-ae36-46e8e9f9181d",
+    "PT12": "01a1fc8b-1123-7d16-913c-72523d7a96d5",
+    "PT13": "01a1fc8b-122c-7d0a-9eee-497540adb2fe",
+    "PT14": "01a1fc8b-133d-7c4a-be2c-d04df0ecb4bf",
+    "PT15": "01a1fc8b-1430-7188-aa71-f9bc042d41d1",
+    "PT16": "01a1fc8b-1524-73e5-9f9f-b33010bea03c",
+    "PT17": "01a1fc8b-161d-7751-8068-7820568ae0a2",
+    "PT18": "01a1fc8b-16f5-7814-a7da-67c144933bcc",
+    "PT19": "01a2046f-b9f0-7743-b226-68241fa1a788",
+    "PT20": "01a2046f-bad7-72b6-a6a4-1a45ddbe50cf"
+  }
+}
