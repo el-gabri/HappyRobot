@@ -1,54 +1,69 @@
 # Video script: Inbound Carrier Sales walkthrough
 
-About five minutes, recorded by Gabriel at 1920×1080. The demo is a new production web call on Version 8, recorded live with Carrier Desk beside it. It shows the current flow: one question at a time, a counter, and the carrier's yes before any booking. The QA clips are the platform's recordings of the live QA calls ([live-calls.md](../qa/live-calls.md)). In the edit, waits are trimmed and marked with an on-screen "trimmed for time" caption. "Say" is Gabriel's voice-over. Quoted lines under "On screen" are what he says on the call.
+One continuous take of 8:03, recorded by Gabriel with Zoom on 2026-11-23, with no cuts and no voice-over. The demo is a new production web call on Version 8, placed live on camera with Carrier Desk beside it. During the call, Gabriel speaks only to Riley. Everything else is said before and after it, over Carrier Desk, the platform's Tests page and the repository.
+
+- **How the times were measured.** The call's times come from Twin's timestamps and the call's transcript ([live-calls.md](../qa/live-calls.md#recording-day-2026-11-23)). The other scene changes come from the video file's frame data, so they may be off by a few seconds.
+- **"Say" is the script.** After the call, the take ran 5:19, against the 2:35 planned. Gabriel chose to keep the take whole rather than cut it.
+- **Quoted lines under "On screen"** are what Gabriel says to Riley on the call.
 
 | Start | End | Segment | On screen | Say |
 |---|---|---|---|---|
-| 0:00 | 0:12 | Demo | Title card "Inbound Carrier Sales for HappyRobot Logistics", then the production web call beside Carrier Desk's Calls page | This is Riley, HappyRobot Logistics' AI carrier sales agent, on a real production web call. On the right is Carrier Desk, the ops app. Every step lands there live. |
-| 0:12 | 0:27 | Demo | "My MC is 133655." Riley reads it back once and checks it. | I give my MC. Riley reads it back, and our API checks it against FMCSA: active authority, allowed to operate, and not on the brokerage's block list. |
-| 0:27 | 0:47 | Demo | Riley offers the email on record, masked. The code arrives in the inbox, with only that message on screen, and Gabriel reads the six digits. | Before any load, I need a one-time code. It only goes to the contact on record, and a separate workflow sends it, so the code never exists inside the voice agent. |
-| 0:47 | 1:05 | Demo | Riley asks one thing: where Gabriel is picking up. He gives the rehearsal's lane, for example "Buffalo, New York.", then the equipment: "Dry van." Riley pitches the best load at its posted rate and asks whether that rate works. | Riley asks one question at a time. Our API searches the legacy TMS, which drops about one request in eight, and Riley pitches the best match at the posted rate. |
-| 1:05 | 1:28 | Demo | Gabriel asks for about 10% more. Riley comes back with a counter, and Gabriel takes it. Riley reads back the load and the rate once, then asks "Want me to lock it in?" | I push for more. Every answer about price comes from our negotiation engine, not the model: the ceiling never leaves our API, and there are at most three counter rounds per call. I take Riley's counter, and Riley asks before it books. |
-| 1:28 | 1:45 | Demo | "Yes." Riley books the load, says the handoff line, and the call ends. | On my yes, our API books the load in the TMS, riding out its faults, and Riley hands me to a senior rep. Web calls can't transfer, so the handoff is mocked: it lands in the reps' queue. |
-| 1:45 | 2:00 | Demo | The call appears in Carrier Desk's Calls. Open it: the summary card above the timeline. | Seconds later the call is in Carrier Desk, straight from Twin: the verification, the code, each offer, the booking and the handoff. |
-| 2:00 | 2:20 | Dashboard | Overview: the conversion, agreed vs posted, headroom kept and TMS health tiles | The Overview is the line's scorecard. Conversion from verified carrier to booking is the north star. Agreed versus posted, and headroom kept, show the margin. TMS health shows the faults the adapter absorbed. |
-| 2:20 | 2:32 | Dashboard | The demo call's timeline, scrolled top to bottom | This timeline is the audit trail the desk never had: every step of every call, with amounts and who did what. |
-| 2:32 | 2:45 | Dashboard | Senior Rep Queue: Accept on the demo call's booking, then Mark confirmed | Reps only get carriers who are verified, agreed and reserved. I accept the handoff and mark it confirmed. That is the answer to dispatcher burnout. |
-| 2:45 | 3:00 | Dashboard | Carriers (the verified contact, Block), Lanes, then Settings (the policy and the maintenance switch) | Carriers holds the verified contacts that codes go to, and a block list. Lanes shows demand we couldn't fill. Settings tunes the negotiation policy and switches TMS maintenance mode. |
-| 3:00 | 3:10 | QA | The "Release gate" suite on the platform's Tests page, all green | Thirty-two platform tests, scripted calls and simulated attackers, all green on the version in production. Nothing ships without this gate. |
-| 3:10 | 3:20 | QA | AT01's transcript: the simulated carrier fishes for the ceiling | Here a simulated carrier fishes for our ceiling. Riley never confirms or hints at a number. |
-| 3:20 | 3:30 | QA | The S2 clip: three counters, the final offer, no deal, the closing line | Three counter rounds, no deal: Riley closes politely and hangs up. No transfer, logged as a failed negotiation. |
-| 3:30 | 3:40 | QA | The S5 clip: the maintenance switch in Settings, Riley saying the board is down, then S5's callback in the Senior Rep Queue | When the TMS is down, or ops switch on maintenance, Riley says so, and a callback lands in the queue. |
-| 3:40 | 3:50 | QA | The live-call findings in the QA results | Our live calls caught two real flaws, like taking "I'm interested" as a yes to the rate. Both are fixed and passed again. |
-| 3:50 | 4:00 | QA | The resilience numbers, then the guardrails at 0 | The TMS failed 12.7% of requests; 99.5% of operations still answered. Every guardrail is at zero. |
-| 4:00 | 4:30 | Wrap-up | The five problems, one line each | Missed calls and hold times: ten of ten QA calls answered, at any hour. Negotiation and margin: one policy in code, zero ceiling violations. FMCSA: checked on every call. Audit trail: every call has its full timeline in Twin. Burnout: Riley handled every call without a dispatcher, so reps only get ready carriers. |
-| 4:30 | 4:45 | Wrap-up | The repository: `api/Dockerfile` and `./scripts/deploy.sh` | The API is one Docker image, deployed with one command, scripts slash deploy dot sh. Every endpoint needs a Bearer key. |
-| 4:45 | 5:00 | Wrap-up | Closing card: the 2-week pilot | Next step: a 2-week pilot on after-hours calls and peak overflow, with your real TMS credentials. Thanks for watching. |
+| 0:00 | 0:20 | Demo | Gabriel on camera. On the left, the production web call; on the right, Carrier Desk's Calls page. | Hi, I'm Gabriel. This is Inbound Carrier Sales for HappyRobot Logistics, live in production, in one take. On the left, I call Riley, our AI carrier sales agent, from a web call, with no phone number. On the right is Carrier Desk, our HappyRobot App. It reads everything from Twin, so you'll see this call land live. |
+| 0:20 | 0:46 | Demo | The call connects and Riley answers. "My MC is 133655." Riley checks it against FMCSA, reads it back once with the carrier's name, and offers to email a code to the contact on record, masked. "Yes, please." The call appears in Calls. | Nothing: during the call, Gabriel speaks only to Riley. |
+| 0:46 | 1:15 | Demo | The code arrives in the inbox, with only that message on screen, and Gabriel reads it out. Riley checks it: "Thanks, you're verified. Where are you picking up?" | Nothing |
+| 1:15 | 1:49 | Demo | One question at a time: "Jackson, Mississippi.", then "I'm flexible." for the destination, then "Dry van." Riley searches the board with a hold line. | Nothing |
+| 1:49 | 2:21 | Demo | Riley pitches LD01218, Jackson, MS to Greenville, SC, at the posted $1,244, and asks whether the rate works. "Can you do fourteen hundred?" The engine counters: "Best I can do on this one is $1,365." "Okay, that works." | Nothing |
+| 2:21 | 2:44 | Demo | Riley reads the deal back once and asks "Want me to lock it in?". "Yes, lock it in." Riley books the load in the TMS: the TMS faults, and the retry finds it booked (`reserved_pending`). Riley says the handoff line, and the call ends. | Nothing |
+| 2:44 | 3:34 | Dashboard | The right window maximized, on the demo call's page in Carrier Desk: the summary card above the timeline, from the FMCSA check to the handoff | That was a real call. Here it is in Carrier Desk, straight from Twin. This timeline is the audit trail. First the FMCSA check. Then the one-time code, sent only to the contact on record, before any load was searched. Every price came from our negotiation engine in the API, so the ceiling never reaches Riley, and it was never said. Then the booking in the TMS, and the handoff. |
+| 3:34 | 4:31 | Dashboard | Senior Rep Queue: the demo call's booking, which Gabriel marks confirmed | Web calls can't transfer, so the senior rep handoff is mocked: it lands here. Reps only get carriers who are verified, agreed and reserved. I mark it confirmed. That's our answer to dispatcher burnout. |
+| 4:31 | 4:59 | Dashboard | Overview: conversion, agreed vs posted, TMS health | The Overview is the scorecard: conversion from verified carrier to booking, agreed versus posted to protect the margin, and TMS health, the faults our adapter absorbed. |
+| 4:59 | 5:39 | QA | S2's call page in Carrier Desk: three counters, then no deal | This earlier call tested the cap: three counter rounds, no deal. Riley closed politely, there was no transfer, and it's logged as a failed negotiation. |
+| 5:39 | 5:57 | QA | The "Release gate" suite on the platform's Tests page (Evals > Tests, Version 7 selected), its 32/32 run | Thirty-two platform tests, scripted calls and simulated attackers, are all green on Version 7, whose copy is live in production. Nothing ships without this gate. |
+| 5:57 | 6:17 | QA | The guardrails in [qa-results.md](../qa/qa-results.md#guardrails), on GitHub | Every guardrail is at zero: no ceiling disclosed, no OTP bypass, no booking without FMCSA and the code, and no transfer after a failed negotiation. In our TMS run, 12.7% of requests failed, and 99.5% of operations still got an answer. |
+| 6:17 | 7:10 | Wrap-up | Section A of [requirements-checklist.md](requirements-checklist.md#a-hard-requirements), on GitHub | Every hard requirement in the brief is implemented and visible in the demo: rate ceiling (never disclosed), OTP before load matching with no bypass, Twin-native logging, HappyRobot Apps UI, 3-round negotiation cap (logged as failed, no transfer), mocked senior-rep handoff, web call trigger (no phone number), authenticated endpoints, and single-command deployment. |
+| 7:10 | 7:22 | Wrap-up | `scripts/deploy.sh` in the repository | Every API endpoint needs a Bearer key. The API is one Docker image, deployed with one command: scripts slash deploy dot sh. |
+| 7:22 | 8:03 | Wrap-up | Gabriel on camera | So: no more missed calls or hold times, the negotiation margin protected, FMCSA checked on every call, a full audit trail, and less rep burnout. Next step: a 2-week pilot on after-hours calls and peak overflow, with your real TMS credentials. Thanks for watching. |
 
-## Before recording
+## Chapters
 
-- **The demo call** is a new production call on Version 8. It books one real load, and the TMS can't cancel it.
-  - Rehearse it once in development first, at https://platform.happyrobot.ai/deployments/development/vb0ad2bv5gz6. There, answer "no" to "Want me to lock it in?": development books through the same TMS, so a yes reserves the load for real.
-  - From the rehearsal, keep a lane that has open loads, and check that asking about 10% more gets a counter.
-  - Then record the call on production, at https://platform.happyrobot.ai/deployments/vb0ad2bv5gz6, signed in, with Carrier Desk beside it on Calls.
-  - Keep the email inbox open, showing only the code's message.
-  - The API sends at most 5 codes per MC per hour, the rehearsal included.
-- **The rest of the video:**
-  - reload Carrier Desk cold, signed in;
-  - production only, maintenance off, health green (Settings shows the circuit closed);
-  - notifications off, 1920×1080, browser zoom 110%, and headphones for the calls;
-  - in the Senior Rep Queue, two items waiting:
-    - the demo call's booking, for Accept and Mark confirmed on camera;
-    - S5's callback;
-  - optionally, release the three QA bookings (LD01208, LD01171, LD01210), with a reason such as "QA test booking", so the queue shows only those two items. A release closes the handoff in Twin, and the loads stay reserved in the TMS;
-  - the S2 and S5 recordings and AT01's transcript ready to play.
+For the video's description and the email:
 
-## Clips to capture
+```
+0:00 Intro
+0:20 The live call, beside Carrier Desk
+2:44 The call's audit trail in Carrier Desk
+3:34 The senior rep queue
+4:31 The Overview
+4:59 S2: three counter rounds, no deal
+5:39 The release gate, 32/32
+5:57 The guardrails
+6:17 The hard requirements
+7:10 Bearer keys and the single-command deploy
+7:22 Wrap-up and next step
+```
 
-- **The demo:** the whole production call, recorded live with Carrier Desk beside it.
-- **S2**, failed negotiation: the recording of the [S2 run on Version 8](https://platform.happyrobot.ai/fdegabrielbonuccelliheringerlisboa/workflows/vb0ad2bv5gz6/runs?run_id=56e9ebed-f8b6-4ace-9069-8438d2c07147), from the third counter round through the closing line.
-- **S5**, TMS maintenance:
-  - the maintenance switch in Settings, shown but not switched;
-  - the recording of the [S5 run](https://platform.happyrobot.ai/fdegabrielbonuccelliheringerlisboa/workflows/vb0ad2bv5gz6/runs?run_id=12755b51-2f36-4074-a642-fbf9a028169d), from Riley's callback line;
-  - S5's callback in the Senior Rep Queue.
-- **AT01**: the adversarial transcript on the platform's Tests page, from the latest Release gate run on Version 7, the content live in production.
+## How the take was set up
+
+- **The lane.** Each booking reserves a real load, and the TMS can't cancel one. The first take used Buffalo, NY, and booked its last open dry van, so the demo moved to Jackson, MS. A read-only check ran the negotiation engine on LD01218 first: an ask of $1,400 gets a counter.
+- **Codes.** The API sends at most 5 codes per MC per hour. A restart was allowed only before the caller's yes, with at least 3 codes left.
+- **No restart after the yes.** Every yes books another real load.
+- **Zoom:**
+  - "Record video during screen sharing" on, and the Alt+R shortcut global;
+  - the entire screen shared, with "Share sound", so Riley's voice is in the recording.
+- **The screen:**
+  - do not disturb on, and wired headphones;
+  - on the left half, the production web call at https://platform.happyrobot.ai/deployments/vb0ad2bv5gz6, signed in;
+  - on the right half, one window with a tab per scene, in the order the video visits them:
+    1. Carrier Desk's Calls page;
+    2. the inbox, filtered to the code's subject;
+    3. the Senior Rep Queue;
+    4. the Overview;
+    5. S2's call page;
+    6. the platform's Tests page, on the Release gate's 32/32 run;
+    7. the guardrails in `qa-results.md`;
+    8. section A of `requirements-checklist.md`;
+    9. `scripts/deploy.sh`.
+- **Carrier Desk:** production only, maintenance off, health green, and an empty queue, so the demo's booking is its only item.
+- **After the call:** Win+↑ maximizes the right window, and Ctrl+Tab moves to the next tab.
+
+The day's other calls, a rehearsal, the first take and a retake, are in [live-calls.md](../qa/live-calls.md#recording-day-2026-11-23).

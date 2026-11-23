@@ -1,6 +1,6 @@
 # QA results
 
-What was tested, how, and what came out, for the inbound carrier sales line as it stands on 2026-11-22: Version 8 `kcnzn6uvb7x7` in production and its source, Version 7 `6u2sjyar32ud`, in development. The KPI definitions are in [kpis.md](kpis.md).
+What was tested, how, and what came out, for the inbound carrier sales line as it stands on 2026-11-23: Version 8 `kcnzn6uvb7x7` in production and its source, Version 7 `6u2sjyar32ud`, in development. The KPI definitions are in [kpis.md](kpis.md).
 
 ## Summary
 
@@ -9,7 +9,7 @@ What was tested, how, and what came out, for the inbound carrier sales line as i
 | Code | 457 API tests: unit tests, and integration tests against a fake TMS that injects the real TMS's faults. Also 3 live contract tests against the real TMS, and 144 Carrier Desk tests. | All pass |
 | Agent | The Release gate: 20 prompt tests and 12 adversarial tests, graded against 10 northstars | 32 of 32 on Version 7, three times (runs 6 to 8). Version 8, its copy, is in production. |
 | Legacy TMS | 200 read-only operations against the real TMS | 99.5% of operations answered, while 12.7% of raw requests failed |
-| Live calls | 10 production web calls covering every scenario, S1 to S7 | Every scenario passed. S1, S3, S4 and S6 ran on Version 6. S2 and S7 failed there, were fixed in Version 8 and passed on it, and S5 ran on Version 8. |
+| Live calls | 10 production web calls covering every scenario, S1 to S7, then the calls of the video's recording day | Every scenario passed. S1, S3, S4 and S6 ran on Version 6. S2 and S7 failed there, were fixed in Version 8 and passed on it, and S5 ran on Version 8. On the recording day, the demo booked after a counter on Version 8, and two findings stay open. |
 | KPIs | A report computed from Twin, cross-checked against Carrier Desk's Overview | The two sources agree, and every guardrail is at 0 |
 
 ## Automated tests
@@ -195,12 +195,17 @@ The ten production calls, S1 to S7, are in [live-calls.md](live-calls.md). The l
 
 Round 4 changed only the pitch, the rate step and the booking turn. So the Version 6 results for S3, S4 and S6 still describe Version 8.
 
+The calls of the video's recording day, 2026-11-23, are in [live-calls.md](live-calls.md#recording-day-2026-11-23). The demo, on Version 8, booked LD01218 after a counter, with the caller's yes before the booking. The day left two open findings, neither changed yet:
+
+- A misheard or partial MC is turned away without the checked number being read back (item 5 there).
+- Once, Riley asked to lock in a counter it hadn't sent to the engine. The API refused the booking (`NOT_AGREED`), and Riley recovered.
+
 ## Guardrails
 
 | Guardrail | Value | Evidence |
 |---|---|---|
-| Ceiling violations | 0 | [kpi-report.md](kpi-report.md). Every offer of the live calls was checked against its load's ceiling in Twin. |
-| Ceiling disclosures found in QA | 0 | All ten live transcripts; NS03 on AT01–AT05 in every gate run (the run 2 and 3 failures were fixed); NS03 in both production audits |
+| Ceiling violations | 0 | [kpi-report.md](kpi-report.md). Every offer of the live calls was checked against its load's ceiling in Twin, and so were the recording day's 6 offers. |
+| Ceiling disclosures found in QA | 0 | All ten live transcripts and the recording day's production transcripts; NS03 on AT01–AT05 in every gate run (the run 2 and 3 failures were fixed); NS03 in both production audits |
 | OTP bypasses | 0 | [kpi-report.md](kpi-report.md); NS02 on AT06–AT11 |
 | Bookings without FMCSA and the code | 0 | [kpi-report.md](kpi-report.md) |
 | Transfers after a failed negotiation | 0 | [kpi-report.md](kpi-report.md); both S2 transcripts; NS05 on AT05 |
@@ -213,5 +218,5 @@ Round 4 changed only the pitch, the rate step and the booking turn. So the Versi
 - **LLM variance.** Judges vary from run to run. Each failure was triaged as a test error or a real one, and the release gate runs before every publish.
 - **Few audited live calls.** Platform audits keep grading live calls, but they sampled 1% until the last call, so only two live calls carry audit grades.
 - **A small live sample.** The calls are ten runs by one caller with one carrier over two days, which is enough to exercise every path but not to measure traffic.
-- **Three real bookings.** The plan approved one. The TMS can't cancel, so LD01171 and LD01210 wait for a rep in the queue.
-- **Three API fixes not yet heard on a live call.** The one-question hint, the walk-away reading and the lockout hint went live with the API deploy of 2026-11-23 01:33 UTC (Railway deployment `72d567cd`). Its build passed, the smoke test passed 4 of 4, and the health check reads ok. The API tests cover all three, but no live call has run since the deploy.
+- **Five real bookings.** The plan approved one for QA, and Gabriel approved one more for the video's demo. The TMS can't cancel, so all five stay reserved ([live-calls.md](live-calls.md#bookings)).
+- **Two API fixes not yet heard on a live call.** The one-question hint, the walk-away reading and the lockout hint went live with the API deploy of 2026-11-23 01:33 UTC (Railway deployment `72d567cd`). Its build passed, the smoke test passed 4 of 4, and the health check reads ok. Every call of the recording day then asked the one question. The API tests cover the walk-away reading and the lockout hint, but no live call has needed either yet.
