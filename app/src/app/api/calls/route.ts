@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { parseEnvs } from "@/lib/desk/envs";
 import { BadRequest, guarded } from "@/lib/desk/route";
-import { chicagoMidnight, nextDay } from "@/lib/desk/time";
+import { chicagoMidnight, isRealDay, nextDay } from "@/lib/desk/time";
 import { type Params, twinSelect } from "@/lib/desk/twin";
 import type { CallRow } from "@/lib/desk/types";
 
@@ -10,14 +10,6 @@ export const dynamic = "force-dynamic";
 
 const OUTCOME = /^[a-z_]{1,40}$/;
 const MC = /^\d{1,8}$/;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
-
-/** YYYY-MM-DD and a real calendar day (2026-02-30 doesn't roll over into March). */
-function isRealDay(day: string): boolean {
-  if (!DAY.test(day)) return false;
-  const [year, month, date] = day.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, date)).toISOString().slice(0, 10) === day;
-}
 
 /** Calls for the Calls page: only these filters are read (outcome, mc, from, to, env); everything else is ignored. */
 export async function GET(request: NextRequest) {

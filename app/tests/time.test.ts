@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { chicagoDay, chicagoHour, chicagoMidnight, isBusinessHours, lastChicagoDays, parseTwinTime } from "@/lib/desk/time";
+import {
+  addDays,
+  chicagoDay,
+  chicagoHour,
+  chicagoMidnight,
+  chicagoWeekStart,
+  isBusinessHours,
+  lastChicagoDays,
+  parseTwinTime,
+} from "@/lib/desk/time";
 
 describe("chicagoDay", () => {
   it("uses the Chicago calendar day, not the UTC one", () => {
@@ -47,4 +56,19 @@ it("chicagoMidnight is the UTC instant a Chicago day starts, in standard and day
   expect(chicagoMidnight("2026-11-19").toISOString()).toBe("2026-11-19T06:00:00.000Z");
   expect(chicagoMidnight("2026-07-01").toISOString()).toBe("2026-07-01T05:00:00.000Z");
   expect(chicagoMidnight("2026-11-01").toISOString()).toBe("2026-11-01T05:00:00.000Z"); // still CDT at midnight
+});
+
+describe("weeks (Monday to Sunday)", () => {
+  it("addDays steps calendar days across months and years", () => {
+    expect(addDays("2026-11-23", 7)).toBe("2026-11-30");
+    expect(addDays("2026-03-02", -7)).toBe("2026-02-23");
+    expect(addDays("2026-12-28", 7)).toBe("2027-01-04");
+  });
+
+  it("chicagoWeekStart is the Monday on or before the day", () => {
+    expect(chicagoWeekStart("2026-11-23")).toBe("2026-11-23"); // a Monday
+    expect(chicagoWeekStart("2026-11-29")).toBe("2026-11-23"); // a Sunday
+    expect(chicagoWeekStart("2026-11-01")).toBe("2026-10-26"); // the Sunday daylight time ends
+    expect(chicagoWeekStart("2027-01-03")).toBe("2026-12-28"); // across the new year
+  });
 });

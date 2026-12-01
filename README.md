@@ -138,7 +138,8 @@ A HappyRobot App for the operations team, built on Next.js 16 (App Router). It r
 | Page | What ops do there |
 |---|---|
 | Overview | KPI tiles for today and the last 7 days (Chicago time), the funnel, calls by hour, the outcome mix, TMS health |
-| Calls | Filter by outcome, MC and dates. A call opens on its timeline (FMCSA, code, each offer and counter, booking, handoff, ops actions) and its AI summary |
+| Monday brief | One Chicago week (Monday to Sunday) against the week before, opening on the last complete week. Five cards: the queue right now, where loads were lost, lanes we couldn't fill, rates, and guardrails and the TMS. Each says Act, Watch or Good, what to do, and links to the calls behind it |
+| Calls | Filter by outcome, MC and dates, or open it from a link that carries them. A call opens on its timeline (FMCSA, code, each offer and counter, booking, handoff, ops actions) and its AI summary |
 | Senior Rep Queue | Accept, mark confirmed, or release (with a reason) booking confirmations, callbacks and verification tasks |
 | Carriers | Search by MC or name. A profile shows the FMCSA snapshot, calls and bookings; ops can block or unblock, and set the verified contact that codes go to |
 | Lanes | Searches Riley couldn't fill in the last 30 days, by lane, equipment and reason |
@@ -151,7 +152,7 @@ Pages refresh every 7 seconds and show production calls; a toggle adds developme
 | Concern | Where |
 |---|---|
 | Twin client (allowlisted tables, escaped values) | `app/src/lib/desk/twin.ts` |
-| KPI formulas, lane demand, timeline, queue moves, policy rules | `app/src/lib/desk/` |
+| KPI formulas, the Monday brief's rules (`brief.ts`), lane demand, timeline, queue moves, policy rules | `app/src/lib/desk/` |
 | Server routes (every one needs a signed-in user) | `app/src/app/api/` |
 | Pages | `app/src/app/`, `app/src/components/desk/` |
 | Tests (Vitest; Twin and the API are stubbed, so no keys are needed) | `app/tests/` |

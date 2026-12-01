@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -34,12 +35,22 @@ export function outcomeBadge(outcome: string | null) {
   return <Badge variant={booked ? "default" : outcome === "other" ? "outline" : "secondary"}>{label(outcome)}</Badge>;
 }
 
+/** A filter from the URL (?outcome=…&mc=…&from=…&to=…), kept only when it's one the page offers. */
+function fromUrl(params: URLSearchParams, name: string, valid: (text: string) => boolean): string {
+  const text = params.get(name) ?? "";
+  return valid(text) ? text : "";
+}
+
+const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text);
+
 export function CallsView() {
   const { query } = useEnvs();
-  const [outcome, setOutcome] = useState("");
-  const [mc, setMc] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  // Links such as the Monday brief's open the list already filtered; the filters still change in place.
+  const params = new URLSearchParams(useSearchParams().toString());
+  const [outcome, setOutcome] = useState(() => fromUrl(params, "outcome", (text) => OUTCOMES.includes(text)));
+  const [mc, setMc] = useState(() => fromUrl(params, "mc", (text) => /^\d{1,8}$/.test(text)));
+  const [from, setFrom] = useState(() => fromUrl(params, "from", isDay));
+  const [to, setTo] = useState(() => fromUrl(params, "to", isDay));
 
   const filters = new URLSearchParams(query);
   if (outcome) filters.set("outcome", outcome);
