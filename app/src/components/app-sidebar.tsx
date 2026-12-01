@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 import { withEnvs } from "@/lib/desk/envs";
 import {
+  IconCalendarWeek,
   IconInbox,
   IconLayoutDashboard,
   IconPhoneCall,
@@ -15,6 +16,7 @@ import {
 
 const PAGES = [
   { href: "/", label: "Overview", icon: IconLayoutDashboard },
+  { href: "/brief", label: "Monday brief", icon: IconCalendarWeek },
   { href: "/calls", label: "Calls", icon: IconPhoneCall },
   { href: "/queue", label: "Senior Rep Queue", icon: IconInbox },
   { href: "/carriers", label: "Carriers", icon: IconTruck },

@@ -56,10 +56,29 @@ export function chicagoMidnight(day: string): Date {
   throw new Error(`not a Chicago day: ${day}`);
 }
 
+/** YYYY-MM-DD and a real calendar day (2026-02-30 doesn't roll over into March). */
+export function isRealDay(day: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, date)).toISOString().slice(0, 10) === day;
+}
+
+/** The calendar day `days` after `day` (before, when negative), both YYYY-MM-DD. */
+export function addDays(day: string, days: number): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, date + days)).toISOString().slice(0, 10);
+}
+
 /** The Chicago calendar day after `day`. */
 export function nextDay(day: string): string {
+  return addDays(day, 1);
+}
+
+/** The Monday on or before `day` (YYYY-MM-DD): weeks run Monday to Sunday. */
+export function chicagoWeekStart(day: string): string {
   const [year, month, date] = day.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, date + 1)).toISOString().slice(0, 10);
+  const weekday = new Date(Date.UTC(year, month - 1, date)).getUTCDay(); // 0 is Sunday
+  return addDays(day, -((weekday + 6) % 7));
 }
 
 /** A Twin timestamp (zone-less columns hold UTC) as a Date; null when absent or unreadable. */

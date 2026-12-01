@@ -5,6 +5,7 @@ The operations App for HappyRobot Logistics' inbound carrier sales. It's a Happy
 ## Pages
 
 - **Overview:** KPI tiles for today and the last 7 days (Chicago time), the funnel, calls by hour, the outcome mix and TMS health.
+- **Monday brief:** one Chicago week (Monday to Sunday) against the week before, in five cards: the queue right now, where loads were lost, lanes we couldn't fill, rates, and guardrails and the TMS. Each card says Act, Watch or Good, what happened and what to do, and links to the calls behind it. It opens on the last complete week. The rules are in `src/lib/desk/brief.ts`.
 - **Calls:** a filterable list. Each call opens on its timeline and AI summary.
 - **Senior Rep Queue:** accept, mark confirmed, or release (with a reason) the handoffs the voice agent creates.
 - **Carriers:** search, a profile, block or unblock, and set the verified contact that codes go to.

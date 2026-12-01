@@ -26,10 +26,12 @@ export type TmsSummary = {
   outageCalls: number;
 };
 
+export type FunnelStep = { stage: "handled" | "verified" | "offered" | "agreed" | "booked"; count: number };
+
 export type Overview = {
   today: Tiles;
   last7: Tiles;
-  funnel: { stage: "handled" | "verified" | "offered" | "agreed" | "booked"; count: number }[];
+  funnel: FunnelStep[];
   byHour: number[];
   outcomeMix: { outcome: string; count: number }[];
   tms: TmsSummary;
@@ -38,7 +40,7 @@ export type Overview = {
 const BOOKED = new Set(["booked_handed_off", "booked_pending_handed_off"]);
 
 /** Twin sends int8 as strings and may send any number that way; null stays null. */
-function num(value: unknown): number | null {
+export function num(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
@@ -52,9 +54,10 @@ function ratio(part: number, whole: number): number | null {
   return whole ? part / whole : null;
 }
 
-const isBooked = (call: CallRow) => call.outcome !== null && BOOKED.has(call.outcome);
+export const isBooked = (call: CallRow) => call.outcome !== null && BOOKED.has(call.outcome);
 
-function tiles(calls: CallRow[]): Tiles {
+/** The tiles for a set of handled calls (spec §17 formulas); the Overview and the Monday brief share them. */
+export function tiles(calls: CallRow[]): Tiles {
   const verified = calls.filter((call) => call.otp_status === "verified").length;
   const booked = calls.filter(isBooked);
   const agreedVsPosted = mean(
@@ -141,17 +144,7 @@ export function overview(
   return {
     today: tiles(handled.filter((entry) => entry.day === today).map((entry) => entry.call)),
     last7: tiles(weekCalls),
-    funnel: [
-      { stage: "handled", count: weekCalls.length },
-      { stage: "verified", count: weekCalls.filter((call) => call.otp_status === "verified").length },
-      {
-        stage: "offered",
-        count: weekCalls.filter((call) => (num(call.loads_offered) ?? 0) > 0 || (call.offered_load_ids?.length ?? 0) > 0)
-          .length,
-      },
-      { stage: "agreed", count: weekCalls.filter((call) => num(call.agreed_rate) !== null).length },
-      { stage: "booked", count: weekCalls.filter(isBooked).length },
-    ],
+    funnel: funnel(weekCalls),
     byHour,
     outcomeMix: [...mix.entries()]
       .map(([outcome, count]) => ({ outcome, count }))
@@ -160,12 +153,31 @@ export function overview(
   };
 }
 
-/** Distinct calls among `calls` with a tms_unavailable event that wasn't maintenance mode (spec §17). */
-function outageCallsIn(calls: CallRow[], outages: EventRow[]): number {
+/** How far handled calls got: handled, verified, offered a load, agreed a rate, booked. */
+export function funnel(calls: CallRow[]): FunnelStep[] {
+  return [
+    { stage: "handled", count: calls.length },
+    { stage: "verified", count: calls.filter((call) => call.otp_status === "verified").length },
+    {
+      stage: "offered",
+      count: calls.filter((call) => (num(call.loads_offered) ?? 0) > 0 || (call.offered_load_ids?.length ?? 0) > 0).length,
+    },
+    { stage: "agreed", count: calls.filter((call) => num(call.agreed_rate) !== null).length },
+    { stage: "booked", count: calls.filter(isBooked).length },
+  ];
+}
+
+/** The calls among `calls` with a tms_unavailable event that wasn't maintenance mode (spec §17). */
+export function outageCallIds(calls: CallRow[], outages: EventRow[]): Set<string> {
   const ids = new Set(calls.map((call) => call.call_id));
   return new Set(
     outages
       .filter((event) => event.type === "tms_unavailable" && event.detail?.reason !== "maintenance" && ids.has(event.call_id))
       .map((event) => event.call_id)
-  ).size;
+  );
+}
+
+/** How many distinct calls among `calls` hit a TMS outage (maintenance aside). */
+export function outageCallsIn(calls: CallRow[], outages: EventRow[]): number {
+  return outageCallIds(calls, outages).size;
 }
